@@ -13,7 +13,7 @@
 :root {
   color-scheme: light;
   --margem: 1.25rem;
-  --campo: #CBD2A5;        /* jaleco: abertura, cartões de avaliação e Localização */
+  --campo: #CBD2A5;        /* jaleco: abertura, Sobre, cartões de avaliação, A Clínica e Localização */
   --costura: #7F8A57;
   --pagina: #FFFFFF;
   --texto: #26331B;
@@ -63,7 +63,7 @@ h1, h2, h3, p, ul, figure, blockquote { margin: 0; }
 ul { padding: 0; list-style: none; }
 h1, h2, h3 { text-wrap: balance; }
 p, li, blockquote { text-wrap: pretty; }
-h1, h2, .frase-2, .pano-clinica h3 { font-weight: 500; letter-spacing: -.02em; }
+h1, h2, .frase-2, .pano h3 { font-weight: 500; letter-spacing: -.02em; }
 h2 { font-size: clamp(2rem, 1.5rem + 2vw, 3.25rem); line-height: 1.08; }
 h3 { font-weight: 600; line-height: 1.2; }
 img { display: block; width: 100%; height: auto; }
@@ -116,17 +116,13 @@ h1 { font-size: clamp(1.5rem, 7.1vw, 2.25rem); line-height: 1.1; }
 
 /* ---------- Seções ---------- */
 .secao, .clinica { padding: clamp(3.5rem, 7.5vw, 6.75rem) var(--margem); }
-.secao + .secao:not(.localizacao), .secao + .clinica, .clinica + .secao { padding-top: 0; }
+.sobre, .clinica { background: var(--campo); }
 
 /* O que eu atendo */
-.cabeca p { font-size: clamp(1.1875rem, 1.05rem + .5vw, 1.375rem); line-height: 1.5; max-width: 40rem; color: var(--texto-2); margin-top: 1rem; }
-.pano-clinica h3 { font-size: clamp(1.625rem, 1.3rem + 1.2vw, 2.25rem); line-height: 1.15; }
-.pano-clinica p { font-size: clamp(1.625rem, 1.2rem + 1.5vw, 2.375rem); line-height: 1.32; letter-spacing: -.01em; margin-top: 1rem; }
-.pano-cirurgia h3 { font-size: 1.3125rem; }
-.pano-cirurgia p, .pano-estetica p { max-width: 36rem; }
-.pano-cirurgia p { font-size: 1.1875rem; line-height: 1.5; margin-top: .75rem; }
-.pano-estetica h3 { font-size: 1.1875rem; }
-.pano-estetica p { font-size: 1.0625rem; line-height: 1.55; margin-top: .6rem; color: var(--texto-2); }
+.cabeca p, .pano p { font-size: clamp(1.1875rem, 1.05rem + .5vw, 1.375rem); line-height: 1.5; max-width: 40rem; color: var(--texto-2); }
+.cabeca p { margin-top: 1rem; }
+.pano h3 { font-size: clamp(1.625rem, 1.3rem + 1.2vw, 2.25rem); line-height: 1.15; }
+.pano p { margin-top: 1rem; }
 
 /* Sobre */
 .formacao { display: grid; gap: 1.5rem; }
@@ -252,9 +248,10 @@ td { font-weight: 600; font-variant-numeric: tabular-nums; }
 
   .cabeca { display: grid; grid-template-columns: 6.6fr 6fr; align-items: last baseline; }
   .cabeca p { margin: 0; padding-left: 2rem; }
-  .panos { display: grid; grid-template-columns: 6.6fr 3.3fr 2.7fr; margin-top: 4rem; }
-  .pano + .pano { border-left: 2px dashed var(--costura); padding-left: 2rem; }
-  .pano:not(:last-child) { padding-right: 2rem; }
+  .panos { margin-top: 4rem; }
+  .pano { display: grid; grid-template-columns: 6.6fr 6fr; align-items: first baseline; padding-block: 2.25rem; border-top: 2px dashed var(--costura); }
+  .pano:last-child { padding-bottom: 0; }
+  .pano p { margin: 0; padding-left: 2rem; }
 
   .dupla { display: grid; grid-template-columns: 5fr 7fr; column-gap: 4rem; align-items: first baseline; }
   .formacao { gap: 1.75rem; }
