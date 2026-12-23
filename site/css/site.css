@@ -188,6 +188,7 @@ td { font-weight: 600; font-variant-numeric: tabular-nums; }
 /* Rodapé: a folga embaixo é o lugar do botão do WhatsApp no fim da página. */
 .rodape { background: var(--rodape); color: var(--rodape-texto); padding: 2.5rem var(--margem) 6.5rem; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem 3rem; }
 .rodape strong { white-space: nowrap; } /* no Safari, o nome se partia em duas linhas */
+.versao { flex-basis: 100%; font-size: 1.0625rem; }
 .rodape-links { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 0 2rem; }
 .rodape a { display: inline-flex; align-items: center; min-height: 48px; text-underline-offset: .25em; }
 .rodape :focus-visible { outline-color: var(--rodape-texto); }
