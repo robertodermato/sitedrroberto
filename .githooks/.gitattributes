@@ -1,0 +1,2 @@
+# O gancho só roda com fim de linha LF, mesmo no Windows.
+pre-push text eol=lf

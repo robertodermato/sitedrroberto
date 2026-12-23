@@ -1,0 +1,8 @@
+#!/bin/sh
+# Confere a versão do rodapé antes de cada envio. Para ligar nesta pasta:
+#   git config core.hooksPath .githooks
+# Sem Python, o envio também é recusado.
+if command -v py >/dev/null 2>&1; then
+  exec py -3 ferramentas/confere_versao.py
+fi
+exec python3 ferramentas/confere_versao.py

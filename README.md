@@ -24,6 +24,12 @@ python -m http.server 8000 --bind 127.0.0.1 --directory E:\antigravity\sitedrrob
 
 Depois, abra http://127.0.0.1:8000 no navegador. Para encerrar, Ctrl+C. Assim, a seção de avaliações mostra só o texto e os dois botões do Google. Para ver os cartões, use o `servidor_de_teste.py`, explicado em "Serviço de avaliações".
 
+## Versão no rodapé
+
+A última linha do rodapé diz qual versão está no ar. Todo envio que muda `site/` sobe o número e põe a data do dia, iguais no `index.html` e no `privacidade.html`; envio que só muda o resto não mexe nela.
+Antes de cada `git push`, o gancho `.githooks/pre-push` roda o `ferramentas/confere_versao.py`, que compara `site/` com a `origin/main` e recusa o envio se a linha estiver errada.
+O gancho se liga uma vez em cada cópia do repositório, na raiz da pasta: `git config core.hooksPath .githooks`
+
 ## Avaliações
 
 A página lê `/dados/avaliacoes.json`, no próprio endereço. Esse arquivo não fica no repositório: quem o grava é o serviço de avaliações. Na VPS, o servidor do site o entrega nesse endereço; no computador, quem faz isso é o `servidor_de_teste.py`. Se o arquivo não existir, tiver erro ou estiver com mais de 30 dias em `gerado_em`, a seção mostra só o texto e os dois botões do Google.
