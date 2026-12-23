@@ -1,4 +1,4 @@
-"""O servidor de teste mostra site/ com o arquivo do serviço, sem usar o site/dados/ do repositório."""
+"""O servidor de teste mostra site/ com o arquivo do serviço."""
 
 import http.client
 import socket

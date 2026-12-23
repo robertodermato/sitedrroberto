@@ -2,7 +2,7 @@
 
     python servidor_de_teste.py --saida .local/saida
 
-Não lê nem muda site/dados/. Sem o arquivo do serviço, responde 404, como na VPS.
+Sem o arquivo do serviço, responde 404, como na VPS.
 """
 
 import argparse

@@ -9,7 +9,6 @@ Código do site robertodermatologista.com.br. São arquivos prontos, em HTML, CS
   - `privacidade.html`: a política de privacidade. Se mudar o que o site ou o programa das avaliações guardam, mude o texto dela junto.
   - `css/site.css`: cores, letra e composição. As cores ficam no começo do arquivo.
   - `js/site.js`: menu do celular, tema claro e escuro, avaliações e mapa.
-  - `dados/avaliacoes.json`: as avaliações que aparecem na página. Hoje são de demonstração.
   - `fontes/`: a fonte Literata, de licença aberta (SIL OFL), com o texto da licença.
   - `img/`: as fotos já cortadas e reduzidas.
 - `originais/`: as fotos no tamanho original. Não são publicadas.
@@ -23,11 +22,11 @@ No PowerShell:
 python -m http.server 8000 --bind 127.0.0.1 --directory E:\antigravity\sitedrroberto\site
 ```
 
-Depois, abra http://127.0.0.1:8000 no navegador. Para encerrar, Ctrl+C.
+Depois, abra http://127.0.0.1:8000 no navegador. Para encerrar, Ctrl+C. Assim, a seção de avaliações mostra só o texto e os dois botões do Google. Para ver os cartões, use o `servidor_de_teste.py`, explicado em "Serviço de avaliações".
 
 ## Avaliações
 
-A página lê `site/dados/avaliacoes.json`. Se o arquivo não existir, tiver erro ou estiver com mais de 30 dias em `gerado_em`, a seção mostra só o texto e os dois botões do Google.
+A página lê `/dados/avaliacoes.json`, no próprio endereço. Esse arquivo não fica no repositório: quem o grava é o serviço de avaliações. Na VPS, o servidor do site o entrega nesse endereço; no computador, quem faz isso é o `servidor_de_teste.py`. Se o arquivo não existir, tiver erro ou estiver com mais de 30 dias em `gerado_em`, a seção mostra só o texto e os dois botões do Google.
 
 ## Serviço de avaliações
 
