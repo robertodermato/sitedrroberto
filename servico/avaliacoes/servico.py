@@ -120,12 +120,14 @@ class Servico:
 
     # ---------- Site ----------
 
-    def _publicar(self, chave: str) -> None:
+    def _publicar(self, chave: str) -> set[str]:
+        """Grava o arquivo do site e devolve os identificadores das avaliações que ficaram nele."""
         coleta = self.coletas[chave]
         perfil = self.perfis[chave]
         aprovadas = [coleta.avaliacoes[linha.id_google] for linha in self.banco.do_perfil(chave).values()
                      if linha.decisao == "publicada" and linha.id_google in coleta.avaliacoes]
         aprovadas.sort(key=lambda a: a.editada_em, reverse=True)
+        no_site = aprovadas[:NO_SITE]
         dados = {
             # Data da coleta, e não da gravação: é dela que contam os 30 dias do Google.
             "gerado_em": para_texto(coleta.quando),
@@ -139,13 +141,14 @@ class Servico:
                     "data": a.editada_em.astimezone(self.fuso).date().isoformat(),
                     "link": perfil.link,
                 }
-                for a in aprovadas[:NO_SITE]
+                for a in no_site
             ],
         }
         try:
             arquivos.gravar(self.saida / perfil.arquivo, json.dumps(dados, ensure_ascii=False, indent=2) + "\n")
         except OSError as erro:
             raise Falha(f"não consegui gravar o arquivo do site ({type(erro).__name__})") from None
+        return {a.id for a in no_site}
 
     def _apagar_vencidas(self) -> None:
         for chave, perfil in self.perfis.items():
@@ -273,8 +276,11 @@ class Servico:
         self.banco.mudar(linha.numero, decisao=decisao, decidida_em=self.relogio.agora())
         linha = self.banco.por_numero(linha.numero)
         if linha.perfil in self.coletas:
-            self._publicar(linha.perfil)
-            aviso = mensagens.AVISO_PUBLICADA if decisao == "publicada" else mensagens.AVISO_FORA
+            no_site = self._publicar(linha.perfil)
+            if decisao == "recusada":
+                aviso = mensagens.AVISO_FORA
+            else:
+                aviso = mensagens.AVISO_PUBLICADA if linha.id_google in no_site else mensagens.AVISO_SO_SEIS
         elif decisao == "publicada":
             aviso = mensagens.AVISO_DEPOIS
         else:

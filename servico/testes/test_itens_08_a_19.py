@@ -223,7 +223,7 @@ class Item12TextoNoTelegram(Caso):
     def test_decisao_tira_o_texto_e_deixa_nome_decisao_e_botao(self):
         self.tocar(1, "Publicar")
         self.tocar(2, "Não publicar")
-        self.assertEqual(self.mensagem(1)["texto"], "Exemplo 1\nDecisão: publicada no site")
+        self.assertEqual(self.mensagem(1)["texto"], "Exemplo 1\nDecisão: aprovada para o site")
         self.assertEqual(self.mensagem(2)["texto"], "Exemplo 2\nDecisão: não publicada")
 
     def test_no_25o_dia_sai_o_nome(self):
@@ -233,7 +233,7 @@ class Item12TextoNoTelegram(Caso):
         self.assertIn("Exemplo 1", self.mensagem(1)["texto"])
         self.assertIn("Texto de exemplo.", self.mensagem(2)["texto"])
         self.ir_para(enviada + timedelta(days=25, minutes=1))
-        self.assertEqual(self.mensagem(1)["texto"], "Avaliação de 31/12/2026\nDecisão: publicada no site")
+        self.assertEqual(self.mensagem(1)["texto"], "Avaliação de 31/12/2026\nDecisão: aprovada para o site")
         self.assertEqual(self.rotulos(1), ["Tirar do site"])
         self.assertEqual(self.mensagem(2)["texto"], "Avaliação de 31/12/2026\nAinda sem decisão")
         self.assertEqual(self.rotulos(2), ["Ver de novo"])
@@ -306,7 +306,32 @@ class Item14MudarDeIdeia(Caso):
         self.tocar(1, "Publicar")
         self.assertEqual((self.no_site(), self.rotulos(1)), (["Exemplo 1"], ["Tirar do site"]))
         self.assertEqual(len(self.google.pedidos), coletas)
-        self.assertEqual(self.tg.avisos, ["Publicada no site.", "Não está no site.", "Publicada no site."])
+        self.assertEqual(self.tg.avisos, ["Aprovada e já no site.", "Não está no site.", "Aprovada e já no site."])
+
+    def test_com_sete_aprovadas_o_bot_diz_o_que_esta_no_arquivo(self):
+        self.google.paginas = paginas([crua(n) for n in range(1, 8)])
+        self.ligar()
+        self.passar()
+        no_arquivo = {"Aprovada e já no site.": True, "Aprovada, mas o site mostra só as seis mais recentes.": False,
+                      "Não está no site.": False}
+        aprovadas = set()
+        # Da mais antiga (7) para a mais recente (1); depois, a 7 sai e volta, e a 3 sai e volta.
+        for n, rotulo, ficam in (
+            (7, "Publicar", [7]), (6, "Publicar", [6, 7]), (5, "Publicar", [5, 6, 7]), (4, "Publicar", [4, 5, 6, 7]),
+            (3, "Publicar", [3, 4, 5, 6, 7]), (2, "Publicar", [2, 3, 4, 5, 6, 7]), (1, "Publicar", [1, 2, 3, 4, 5, 6]),
+            (7, "Tirar do site", [1, 2, 3, 4, 5, 6]), (7, "Publicar", [1, 2, 3, 4, 5, 6]),
+            (3, "Tirar do site", [1, 2, 4, 5, 6, 7]), (3, "Publicar", [1, 2, 3, 4, 5, 6]),
+        ):
+            with self.subTest(n=n, rotulo=rotulo):
+                self.tocar(n, rotulo)
+                (aprovadas.add if rotulo == "Publicar" else aprovadas.discard)(n)
+                self.assertEqual(self.no_site(), [f"Exemplo {i}" for i in ficam])
+                self.assertEqual(no_arquivo[self.tg.avisos[-1]], f"Exemplo {n}" in self.no_site())
+                self.assertEqual(self.tg.avisos[-1].startswith("Aprovada"), n in aprovadas)
+                # A mensagem que fica na conversa vale também para a que saiu das seis ou entrou nelas sem toque.
+                for i in aprovadas:
+                    self.assertEqual(self.mensagem(i)["texto"], f"Exemplo {i}\nDecisão: aprovada para o site")
+                    self.assertEqual(self.rotulos(i), ["Tirar do site"])
 
     def test_tirar_funciona_mesmo_sem_o_google_depois_de_reiniciar(self):
         self.ligar()
@@ -374,7 +399,7 @@ class Item17Limites(Caso):
         primeira, segunda = self.linha(1).mensagens
         self.tocar(1, "Publicar")
         self.assertNotIn(primeira, self.tg.mensagens)
-        self.assertEqual(self.tg.mensagens[segunda]["texto"], "Exemplo 1\nDecisão: publicada no site")
+        self.assertEqual(self.tg.mensagens[segunda]["texto"], "Exemplo 1\nDecisão: aprovada para o site")
 
     def test_depois_de_48_horas_a_primeira_perde_o_texto(self):
         self.longa("Texto de exemplo longo. " * 170)

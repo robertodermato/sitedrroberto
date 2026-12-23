@@ -3,7 +3,7 @@
 Decisões:
   pendente      espera Roberto; sem data de envio, ainda falta mandar ao Telegram
   sem_resposta  passou do 25º dia sem decisão; a mensagem perdeu o texto e tem "Ver de novo"
-  publicada     está no site
+  publicada     aprovada para o site, que mostra as seis mais recentes
   recusada      não está no site
   antiga        já existia na primeira rodada, além das 20 mais recentes; nunca é enviada
   apagada       saiu do Google ou ficou sem texto

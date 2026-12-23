@@ -18,7 +18,8 @@ SUBSTITUIDA = "Esta mensagem não vale mais. A avaliação está em outra, mais 
 VELHA = "Esta mensagem não vale mais."
 
 # Avisos curtos que aparecem no alto da tela depois do toque num botão.
-AVISO_PUBLICADA = "Publicada no site."
+AVISO_PUBLICADA = "Aprovada e já no site."
+AVISO_SO_SEIS = "Aprovada, mas o site mostra só as seis mais recentes."
 AVISO_FORA = "Não está no site."
 AVISO_DEPOIS = "Decisão guardada. O site muda quando o Google voltar a responder."
 AVISO_SEM_TEXTO = "O Google não está respondendo. Tente de novo mais tarde."
@@ -58,7 +59,7 @@ def _corte(texto: str, cabem: int) -> int:
 
 
 def decidida(quem: str, publicada: bool) -> str:
-    return f"{quem}\nDecisão: {'publicada no site' if publicada else 'não publicada'}"
+    return f"{quem}\nDecisão: {'aprovada para o site' if publicada else 'não publicada'}"
 
 
 def sem_nome(quando: datetime, fuso: tzinfo) -> str:
