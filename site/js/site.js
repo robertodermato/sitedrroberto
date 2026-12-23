@@ -23,6 +23,7 @@
   /* ---------- Menu do celular ---------- */
   var abre = um('.abre-menu');
   var menu = um('#menu');
+  if (!menu) return; /* privacidade.html só tem o tema: o resto é da página principal */
   function mostrarMenu(aberto) {
     abre.setAttribute('aria-expanded', String(aberto));
     menu.classList.toggle('aberto', aberto);

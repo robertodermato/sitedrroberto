@@ -312,6 +312,32 @@ class Item14MudarDeIdeia(Caso):
                     self.assertEqual(self.mensagem(i)["texto"], f"Exemplo {i}\nDecisão: aprovada para o site")
                     self.assertEqual(self.rotulos(i), ["Tirar do site"])
 
+    def test_setima_aprovada_com_o_google_fora_do_ar(self):
+        self.google.paginas = paginas([crua(n) for n in range(1, 8)])
+        self.ligar()
+        self.passar()
+        for n in range(1, 7):
+            self.tocar(n, "Publicar")
+        seis = [f"Exemplo {n}" for n in range(1, 7)]
+        # Reinicia sem o Google: o arquivo continua no site, mas o texto das avaliações não está mais na memória.
+        self.google.erro = OSError("fora do ar")
+        self.ligar()
+        self.passar()
+        antes = self.site()
+        self.tocar(7, "Publicar")
+        self.assertEqual(self.tg.avisos[-1], "Decisão guardada. O site será refeito quando o Google voltar a responder.")
+        self.assertEqual(self.mensagem(7)["texto"], "Avaliação de 31/12/2026\nDecisão: aprovada para o site")
+        self.assertEqual((self.site(), self.no_site()), (antes, seis))
+        # O Google volta: o site é refeito, e a sétima continua fora das seis mais recentes.
+        self.google.erro = None
+        self.coletar_agora()
+        self.assertGreater(self.site()["gerado_em"], antes["gerado_em"])
+        self.assertEqual(self.no_site(), seis)
+        self.assertEqual(self.linha(7).decisao, "publicada")
+        # Uma das seis sai, e a sétima entra: a decisão tomada sem o Google valeu.
+        self.tocar(2, "Tirar do site")
+        self.assertEqual(self.no_site(), [f"Exemplo {n}" for n in (1, 3, 4, 5, 6, 7)])
+
     def test_tirar_funciona_mesmo_sem_o_google_depois_de_reiniciar(self):
         self.ligar()
         self.passar()
@@ -321,7 +347,7 @@ class Item14MudarDeIdeia(Caso):
         self.passar()
         self.assertEqual(self.no_site(), ["Exemplo 1"])
         self.tocar(2, "Publicar")
-        self.assertIn("Decisão guardada", self.tg.avisos[-1])
+        self.assertEqual(self.tg.avisos[-1], "Decisão guardada. O site será refeito quando o Google voltar a responder.")
         self.tocar(1, "Tirar do site")
         self.assertIsNone(self.site())
         self.google.erro = None

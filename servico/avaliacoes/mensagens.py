@@ -21,7 +21,7 @@ VELHA = "Esta mensagem não vale mais."
 AVISO_PUBLICADA = "Aprovada e já no site."
 AVISO_SO_SEIS = "Aprovada, mas o site mostra só as seis mais recentes."
 AVISO_FORA = "Não está no site."
-AVISO_DEPOIS = "Decisão guardada. O site muda quando o Google voltar a responder."
+AVISO_DEPOIS = "Decisão guardada. O site será refeito quando o Google voltar a responder."
 AVISO_SEM_TEXTO = "O Google não está respondendo. Tente de novo mais tarde."
 
 

@@ -6,6 +6,7 @@ Código do site robertodermatologista.com.br. São arquivos prontos, em HTML, CS
 
 - `site/`: tudo o que é público, e só isto é publicado.
   - `index.html`: a página, com todos os textos.
+  - `privacidade.html`: a política de privacidade. Se mudar o que o site ou o programa das avaliações guardam, mude o texto dela junto.
   - `css/site.css`: cores, letra e composição. As cores ficam no começo do arquivo.
   - `js/site.js`: menu do celular, tema claro e escuro, avaliações e mapa.
   - `dados/avaliacoes.json`: as avaliações que aparecem na página. Hoje são de demonstração.
