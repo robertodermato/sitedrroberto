@@ -1,0 +1,73 @@
+{
+  "reviews": [
+    {
+      "name": "accounts/0/locations/0/reviews/exemplo-01",
+      "reviewId": "exemplo-01",
+      "reviewer": {
+        "displayName": "Exemplo 1"
+      },
+      "starRating": "FIVE",
+      "comment": "Texto de exemplo.",
+      "createTime": "2026-12-20T13:05:00Z",
+      "updateTime": "2026-12-20T13:05:00Z"
+    },
+    {
+      "name": "accounts/0/locations/0/reviews/exemplo-02",
+      "reviewId": "exemplo-02",
+      "reviewer": {
+        "displayName": "Exemplo 2"
+      },
+      "starRating": "FOUR",
+      "comment": "Texto de exemplo longo, frase 1. Texto de exemplo longo, frase 2. Texto de exemplo longo, frase 3. Texto de exemplo longo, frase 4. Texto de exemplo longo, frase 5. Texto de exemplo longo, frase 6. Texto de exemplo longo, frase 7. Texto de exemplo longo, frase 8. Texto de exemplo longo, frase 9. Texto de exemplo longo, frase 10. Texto de exemplo longo, frase 11. Texto de exemplo longo, frase 12. Texto de exemplo longo, frase 13. Texto de exemplo longo, frase 14. Texto de exemplo longo, frase 15. Texto de exemplo longo, frase 16. Texto de exemplo longo, frase 17. Texto de exemplo longo, frase 18. Texto de exemplo longo, frase 19. Texto de exemplo longo, frase 20. Texto de exemplo longo, frase 21. Texto de exemplo longo, frase 22. Texto de exemplo longo, frase 23. Texto de exemplo longo, frase 24. Texto de exemplo longo, frase 25. Texto de exemplo longo, frase 26. Texto de exemplo longo, frase 27. Texto de exemplo longo, frase 28. Texto de exemplo longo, frase 29. Texto de exemplo longo, frase 30. Texto de exemplo longo, frase 31. Texto de exemplo longo, frase 32. Texto de exemplo longo, frase 33. Texto de exemplo longo, frase 34. Texto de exemplo longo, frase 35. Texto de exemplo longo, frase 36. Texto de exemplo longo, frase 37. Texto de exemplo longo, frase 38. Texto de exemplo longo, frase 39. Texto de exemplo longo, frase 40. Texto de exemplo longo, frase 41. Texto de exemplo longo, frase 42. Texto de exemplo longo, frase 43. Texto de exemplo longo, frase 44. Texto de exemplo longo, frase 45. Texto de exemplo longo, frase 46. Texto de exemplo longo, frase 47. Texto de exemplo longo, frase 48. Texto de exemplo longo, frase 49. Texto de exemplo longo, frase 50. Texto de exemplo longo, frase 51. Texto de exemplo longo, frase 52. Texto de exemplo longo, frase 53. Texto de exemplo longo, frase 54. Texto de exemplo longo, frase 55. Texto de exemplo longo, frase 56. Texto de exemplo longo, frase 57. Texto de exemplo longo, frase 58. Texto de exemplo longo, frase 59. Texto de exemplo longo, frase 60. Texto de exemplo longo, frase 61. Texto de exemplo longo, frase 62. Texto de exemplo longo, frase 63. Texto de exemplo longo, frase 64. Texto de exemplo longo, frase 65. Texto de exemplo longo, frase 66. Texto de exemplo longo, frase 67. Texto de exemplo longo, frase 68. Texto de exemplo longo, frase 69. Texto de exemplo longo, frase 70. Texto de exemplo longo, frase 71. Texto de exemplo longo, frase 72. Texto de exemplo longo, frase 73. Texto de exemplo longo, frase 74. Texto de exemplo longo, frase 75. Texto de exemplo longo, frase 76. Texto de exemplo longo, frase 77. Texto de exemplo longo, frase 78. Texto de exemplo longo, frase 79. Texto de exemplo longo, frase 80. Texto de exemplo longo, frase 81. Texto de exemplo longo, frase 82. Texto de exemplo longo, frase 83. Texto de exemplo longo, frase 84. Texto de exemplo longo, frase 85. Texto de exemplo longo, frase 86. Texto de exemplo longo, frase 87. Texto de exemplo longo, frase 88. Texto de exemplo longo, frase 89. Texto de exemplo longo, frase 90. Texto de exemplo longo, frase 91. Texto de exemplo longo, frase 92. Texto de exemplo longo, frase 93. Texto de exemplo longo, frase 94. Texto de exemplo longo, frase 95. Texto de exemplo longo, frase 96. Texto de exemplo longo, frase 97. Texto de exemplo longo, frase 98. Texto de exemplo longo, frase 99. Texto de exemplo longo, frase 100. Texto de exemplo longo, frase 101. Texto de exemplo longo, frase 102. Texto de exemplo longo, frase 103. Texto de exemplo longo, frase 104. Texto de exemplo longo, frase 105. Texto de exemplo longo, frase 106. Texto de exemplo longo, frase 107. Texto de exemplo longo, frase 108. Texto de exemplo longo, frase 109. Texto de exemplo longo, frase 110. Texto de exemplo longo, frase 111. Texto de exemplo longo, frase 112. Texto de exemplo longo, frase 113. Texto de exemplo longo, frase 114. Texto de exemplo longo, frase 115. Texto de exemplo longo, frase 116. Texto de exemplo longo, frase 117. Texto de exemplo longo, frase 118. Texto de exemplo longo, frase 119.",
+      "createTime": "2026-12-19T13:05:00Z",
+      "updateTime": "2026-12-19T13:05:00Z"
+    },
+    {
+      "name": "accounts/0/locations/0/reviews/exemplo-03",
+      "reviewId": "exemplo-03",
+      "reviewer": {
+        "displayName": "Exemplo 3"
+      },
+      "starRating": "FIVE",
+      "comment": "Texto de exemplo com emoji 😀 👍🏽 ❤️.",
+      "createTime": "2026-12-18T13:05:00Z",
+      "updateTime": "2026-12-18T13:05:00Z"
+    },
+    {
+      "name": "accounts/0/locations/0/reviews/exemplo-04",
+      "reviewId": "exemplo-04",
+      "reviewer": {
+        "displayName": "Exemplo 4"
+      },
+      "starRating": "THREE",
+      "comment": "Texto de exemplo com sinais: <b>negrito</b> & \"aspas\" <script>alert(1)</script>.",
+      "createTime": "2026-12-17T13:05:00Z",
+      "updateTime": "2026-12-17T13:05:00Z"
+    },
+    {
+      "name": "accounts/0/locations/0/reviews/exemplo-05",
+      "reviewId": "exemplo-05",
+      "reviewer": {
+        "isAnonymous": true
+      },
+      "starRating": "FIVE",
+      "comment": "Texto de exemplo sem nome.",
+      "createTime": "2026-12-16T13:05:00Z",
+      "updateTime": "2026-12-16T13:05:00Z"
+    },
+    {
+      "name": "accounts/0/locations/0/reviews/exemplo-06",
+      "reviewId": "exemplo-06",
+      "reviewer": {
+        "displayName": "Exemplo 6"
+      },
+      "starRating": "FIVE",
+      "comment": "(Translated by Google) Example text.\n\n(Original)\nTexto de exemplo com a tradução antes.",
+      "createTime": "2026-12-15T13:05:00Z",
+      "updateTime": "2026-12-15T13:05:00Z"
+    }
+  ],
+  "averageRating": 4.1,
+  "totalReviewCount": 12,
+  "nextPageToken": "pagina-2"
+}

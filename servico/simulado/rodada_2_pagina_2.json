@@ -1,0 +1,71 @@
+{
+  "reviews": [
+    {
+      "name": "accounts/0/locations/0/reviews/exemplo-05",
+      "reviewId": "exemplo-05",
+      "reviewer": {
+        "isAnonymous": true
+      },
+      "starRating": "FIVE",
+      "comment": "Texto de exemplo sem nome.",
+      "createTime": "2026-12-16T13:05:00Z",
+      "updateTime": "2026-12-16T13:05:00Z"
+    },
+    {
+      "name": "accounts/0/locations/0/reviews/exemplo-06",
+      "reviewId": "exemplo-06",
+      "reviewer": {
+        "displayName": "Exemplo 6"
+      },
+      "starRating": "FIVE",
+      "comment": "(Translated by Google) Example text.\n\n(Original)\nTexto de exemplo com a tradução antes.",
+      "createTime": "2026-12-15T13:05:00Z",
+      "updateTime": "2026-12-15T13:05:00Z"
+    },
+    {
+      "name": "accounts/0/locations/0/reviews/exemplo-07",
+      "reviewId": "exemplo-07",
+      "reviewer": {
+        "displayName": "Exemplo 7"
+      },
+      "starRating": "TWO",
+      "comment": "Texto de exemplo com a tradução depois.\n\n(Translated by Google)\nExample text.",
+      "createTime": "2026-12-14T13:05:00Z",
+      "updateTime": "2026-12-14T13:05:00Z"
+    },
+    {
+      "name": "accounts/0/locations/0/reviews/exemplo-08",
+      "reviewId": "exemplo-08",
+      "reviewer": {
+        "displayName": "Exemplo 8"
+      },
+      "starRating": "ONE",
+      "comment": "Texto de exemplo.\nCom duas linhas.",
+      "createTime": "2026-12-13T13:05:00Z",
+      "updateTime": "2026-12-13T13:05:00Z"
+    },
+    {
+      "name": "accounts/0/locations/0/reviews/exemplo-09",
+      "reviewId": "exemplo-09",
+      "reviewer": {
+        "displayName": "Exemplo 9"
+      },
+      "starRating": "FIVE",
+      "createTime": "2026-12-12T13:05:00Z",
+      "updateTime": "2026-12-12T13:05:00Z"
+    },
+    {
+      "name": "accounts/0/locations/0/reviews/exemplo-12",
+      "reviewId": "exemplo-12",
+      "reviewer": {
+        "displayName": "Exemplo 12"
+      },
+      "starRating": "FOUR",
+      "comment": "Texto de exemplo editado há tempo.",
+      "createTime": "2026-03-02T13:05:00Z",
+      "updateTime": "2026-12-09T13:05:00Z"
+    }
+  ],
+  "averageRating": 4.0,
+  "totalReviewCount": 12
+}

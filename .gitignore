@@ -3,3 +3,6 @@ ESPEC.md
 direcoes/
 prints/
 .playwright-mcp/
+.venv/
+__pycache__/
+servico/.local/

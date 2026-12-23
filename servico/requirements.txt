@@ -1,0 +1,2 @@
+# Horário de São Paulo no Windows e no contêiner. O resto é da biblioteca padrão do Python.
+tzdata==2026.6

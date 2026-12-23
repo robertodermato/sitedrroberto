@@ -12,6 +12,7 @@ Código do site robertodermatologista.com.br. São arquivos prontos, em HTML, CS
   - `fontes/`: a fonte Literata, de licença aberta (SIL OFL), com o texto da licença.
   - `img/`: as fotos já cortadas e reduzidas.
 - `originais/`: as fotos no tamanho original. Não são publicadas.
+- `servico/`: o programa que busca as avaliações no Google, pergunta no Telegram quais publicar e grava o arquivo que a página lê. Não é publicado.
 
 ## Ver o site no computador
 
@@ -26,3 +27,16 @@ Depois, abra http://127.0.0.1:8000 no navegador. Para encerrar, Ctrl+C.
 ## Avaliações
 
 A página lê `site/dados/avaliacoes.json`. Se o arquivo não existir, tiver erro ou estiver com mais de 30 dias em `gerado_em`, a seção mostra só o texto e os dois botões do Google.
+
+## Serviço de avaliações
+
+Python 3.12 ou mais novo. Os comandos rodam dentro de `servico/`. Na primeira vez:
+
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\python -m pip install -r requirements.txt
+```
+
+- Testes, sem internet: `.venv\Scripts\python -m unittest`
+- Ver o resultado no site com Google e Telegram falsos: `.venv\Scripts\python -m simulado.demonstracao` e, depois, `.venv\Scripts\python servidor_de_teste.py --saida .local\demonstracao\saida`
+- Rodar: `.venv\Scripts\python -m avaliacoes rodar --dados .local\dados --saida .local\saida`, com o `.env` preenchido na raiz da pasta. Os nomes estão em `servico/.env.exemplo`.

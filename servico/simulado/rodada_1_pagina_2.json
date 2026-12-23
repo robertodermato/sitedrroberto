@@ -1,0 +1,71 @@
+{
+  "reviews": [
+    {
+      "name": "accounts/0/locations/0/reviews/exemplo-07",
+      "reviewId": "exemplo-07",
+      "reviewer": {
+        "displayName": "Exemplo 7"
+      },
+      "starRating": "TWO",
+      "comment": "Texto de exemplo com a tradução depois.\n\n(Translated by Google)\nExample text.",
+      "createTime": "2026-12-14T13:05:00Z",
+      "updateTime": "2026-12-14T13:05:00Z"
+    },
+    {
+      "name": "accounts/0/locations/0/reviews/exemplo-08",
+      "reviewId": "exemplo-08",
+      "reviewer": {
+        "displayName": "Exemplo 8"
+      },
+      "starRating": "ONE",
+      "comment": "Texto de exemplo.\nCom duas linhas.",
+      "createTime": "2026-12-13T13:05:00Z",
+      "updateTime": "2026-12-13T13:05:00Z"
+    },
+    {
+      "name": "accounts/0/locations/0/reviews/exemplo-09",
+      "reviewId": "exemplo-09",
+      "reviewer": {
+        "displayName": "Exemplo 9"
+      },
+      "starRating": "FIVE",
+      "createTime": "2026-12-12T13:05:00Z",
+      "updateTime": "2026-12-12T13:05:00Z"
+    },
+    {
+      "name": "accounts/0/locations/0/reviews/exemplo-10",
+      "reviewId": "exemplo-10",
+      "reviewer": {
+        "displayName": "Exemplo 10"
+      },
+      "starRating": "FIVE",
+      "comment": "Texto de exemplo que será editado.",
+      "createTime": "2026-12-11T13:05:00Z",
+      "updateTime": "2026-12-11T13:05:00Z"
+    },
+    {
+      "name": "accounts/0/locations/0/reviews/exemplo-11",
+      "reviewId": "exemplo-11",
+      "reviewer": {
+        "displayName": "Exemplo 11"
+      },
+      "starRating": "FIVE",
+      "comment": "Texto de exemplo que será apagado.",
+      "createTime": "2026-12-10T13:05:00Z",
+      "updateTime": "2026-12-10T13:05:00Z"
+    },
+    {
+      "name": "accounts/0/locations/0/reviews/exemplo-12",
+      "reviewId": "exemplo-12",
+      "reviewer": {
+        "displayName": "Exemplo 12"
+      },
+      "starRating": "FOUR",
+      "comment": "Texto de exemplo editado há tempo.",
+      "createTime": "2026-03-02T13:05:00Z",
+      "updateTime": "2026-12-09T13:05:00Z"
+    }
+  ],
+  "averageRating": 4.1,
+  "totalReviewCount": 12
+}
