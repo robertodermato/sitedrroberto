@@ -1,5 +1,7 @@
 ESPEC.md
 .env
+.env.*
+!servico/.env.exemplo
 direcoes/
 prints/
 .playwright-mcp/

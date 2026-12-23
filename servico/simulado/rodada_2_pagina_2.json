@@ -20,7 +20,11 @@
       "starRating": "FIVE",
       "comment": "(Translated by Google) Example text.\n\n(Original)\nTexto de exemplo com a tradução antes.",
       "createTime": "2026-12-15T13:05:00Z",
-      "updateTime": "2026-12-15T13:05:00Z"
+      "updateTime": "2026-12-15T13:05:00Z",
+      "reviewReply": {
+        "comment": "Resposta de exemplo.",
+        "updateTime": "2026-12-15T20:30:00Z"
+      }
     },
     {
       "name": "accounts/0/locations/0/reviews/exemplo-07",
@@ -30,8 +34,12 @@
       },
       "starRating": "TWO",
       "comment": "Texto de exemplo com a tradução depois.\n\n(Translated by Google)\nExample text.",
-      "createTime": "2026-12-14T13:05:00Z",
-      "updateTime": "2026-12-14T13:05:00Z"
+      "createTime": "2026-10-05T13:05:00Z",
+      "updateTime": "2026-12-14T13:05:00Z",
+      "reviewReply": {
+        "comment": "Resposta de exemplo.",
+        "updateTime": "2026-10-06T13:05:00Z"
+      }
     },
     {
       "name": "accounts/0/locations/0/reviews/exemplo-08",
@@ -41,8 +49,12 @@
       },
       "starRating": "ONE",
       "comment": "Texto de exemplo.\nCom duas linhas.",
-      "createTime": "2026-12-13T13:05:00Z",
-      "updateTime": "2026-12-13T13:05:00Z"
+      "createTime": "2026-11-20T13:05:00Z",
+      "updateTime": "2026-12-13T13:05:00Z",
+      "reviewReply": {
+        "comment": "Resposta de exemplo.",
+        "updateTime": "2026-12-13T13:04:10Z"
+      }
     },
     {
       "name": "accounts/0/locations/0/reviews/exemplo-09",
@@ -63,7 +75,11 @@
       "starRating": "FOUR",
       "comment": "Texto de exemplo editado há tempo.",
       "createTime": "2026-03-02T13:05:00Z",
-      "updateTime": "2026-12-09T13:05:00Z"
+      "updateTime": "2026-12-09T13:05:00Z",
+      "reviewReply": {
+        "comment": "Resposta de exemplo.",
+        "updateTime": "2026-12-09T13:05:40Z"
+      }
     }
   ],
   "averageRating": 4.0,

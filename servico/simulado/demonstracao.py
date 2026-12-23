@@ -51,7 +51,7 @@ def principal() -> None:
         ligar(relogio, fuso, [TOKEN], log)
         falso = TelegramFalso(relogio, TOKEN, CHAT)
         google = Google("ID-DE-TESTE", "SEGREDO-DE-TESTE", "RENOVACAO-DE-TESTE", relogio, GoogleFalso.da_rodada(1).pedir)
-        servico = Servico(config.ler_perfis(config.PERFIS, True), google, Telegram(TOKEN, CHAT, relogio, True, falso.pedir),
+        servico = Servico(config.ler_perfis(config.PERFIS), google, Telegram(TOKEN, CHAT, relogio, True, falso.pedir),
                           Banco(dados / "decisoes.sqlite"), dados, saida, relogio, fuso, True)
         servico.passo()
         for numero, mensagem in list(falso.mensagens.items()):

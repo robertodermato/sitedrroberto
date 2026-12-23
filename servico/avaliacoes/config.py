@@ -71,8 +71,5 @@ def carregar(caminho: Path) -> Config:
     return Config(valores["MODO"] == "simulado", fuso, valores)
 
 
-def ler_perfis(caminho: Path, simulado: bool) -> list[Perfil]:
-    perfis = [Perfil(**p) for p in json.loads(caminho.read_text(encoding="utf-8"))]
-    if not simulado and any("CONFIRMAR" in p.conta + p.local for p in perfis):
-        raise Falha("falta o número da conta e do local do Google em perfis.json")
-    return perfis
+def ler_perfis(caminho: Path) -> list[Perfil]:
+    return [Perfil(**p) for p in json.loads(caminho.read_text(encoding="utf-8"))]

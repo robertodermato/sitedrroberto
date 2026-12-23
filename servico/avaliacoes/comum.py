@@ -20,8 +20,6 @@ class Relogio:
 @dataclass(frozen=True)
 class Perfil:
     chave: str
-    conta: str
-    local: str
     place_id: str
     arquivo: str
 

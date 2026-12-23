@@ -1,14 +1,18 @@
 """Monta o serviço com Google, Telegram e relógio falsos."""
 
+import contextlib
 import io
 import json
+import os
 import tempfile
 import unittest
 from datetime import datetime, timedelta, timezone
+from functools import partial
 from pathlib import Path
 from unittest import mock
 from zoneinfo import ZoneInfo
 
+from avaliacoes import __main__ as comandos
 from avaliacoes import arquivos
 from avaliacoes.banco import Banco
 from avaliacoes.comum import Perfil
@@ -24,7 +28,7 @@ SP = ZoneInfo("America/Sao_Paulo")
 TOKEN = "123456:TOKEN-DE-TESTE"
 SEGREDO, RENOVACAO = "SEGREDO-DE-TESTE", "RENOVACAO-DE-TESTE"
 CHAT = 4242
-PERFIL = Perfil("roberto", "11", "22", "ChIJc_K1E6kjGZURsByBGtpQWkg", "avaliacoes.json")
+PERFIL = Perfil("roberto", "ChIJc_K1E6kjGZURsByBGtpQWkg", "avaliacoes.json")
 GRAVACOES = Path(__file__).resolve().parent.parent / ".local" / "testes"
 
 
@@ -129,3 +133,20 @@ class Caso(unittest.TestCase):
 
     def enviadas(self) -> list[str]:
         return [texto for acao, _, texto, _ in self.tg.historico if acao == "enviou"]
+
+
+class ComEnv(Caso):
+    """Escreve um .env de teste e roda os comandos com ele; o de verdade nunca é lido."""
+
+    def env(self, **valores) -> Path:
+        arquivo = self.pasta / "teste.env"
+        arquivo.write_text("".join(f"{n}={v}\n" for n, v in valores.items()), encoding="utf-8")
+        return arquivo
+
+    def comando(self, *argumentos) -> tuple[int, str]:
+        tela = io.StringIO()
+        with mock.patch.dict(os.environ, clear=True), contextlib.redirect_stdout(tela), contextlib.redirect_stderr(tela), \
+                mock.patch.object(comandos, "Telegram", partial(Telegram, pedir=self.tg.pedir)), \
+                mock.patch.object(comandos, "Google", partial(Google, pedir=self.google.pedir)):
+            codigo = comandos.principal([str(a) for a in argumentos], self.relogio)
+        return codigo, tela.getvalue()

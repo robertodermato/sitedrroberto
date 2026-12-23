@@ -8,8 +8,8 @@ from pathlib import Path
 from .comum import para_data
 
 
-def gravar(caminho: Path, texto: str) -> None:
-    provisorio = caminho.with_name(f".{caminho.name}.novo")
+def gravar(caminho: Path, texto: str, provisorio: Path | None = None) -> None:
+    provisorio = provisorio or caminho.with_name(f".{caminho.name}.novo")
     with open(provisorio, "w", encoding="utf-8", newline="\n") as arquivo:
         arquivo.write(texto)
         arquivo.flush()

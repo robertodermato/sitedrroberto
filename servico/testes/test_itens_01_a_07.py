@@ -38,8 +38,9 @@ class Item01Coleta(Caso):
         self.google.paginas = paginas([crua(n) for n in range(1, 131)])
         self.ligar()
         self.passar()
-        pedidos = [urlsplit(url) for metodo, url in self.google.pedidos if metodo == "GET"]
-        self.assertEqual({p.netloc + p.path for p in pedidos}, {"mybusiness.googleapis.com/v4/accounts/11/locations/22/reviews"})
+        pedidos = [urlsplit(url) for metodo, url in self.google.pedidos if "/reviews?" in url]
+        self.assertEqual({p.netloc + p.path for p in pedidos}, {
+            "mybusiness.googleapis.com/v4/accounts/900000000000000002/locations/800000000000000003/reviews"})
         filtros = [parse_qs(p.query) for p in pedidos]
         self.assertTrue(all(f["pageSize"] == ["50"] and f["orderBy"] == ["updateTime desc"] for f in filtros))
         self.assertEqual([f.get("pageToken") for f in filtros], [None, ["pagina-2"], ["pagina-3"]])
@@ -69,7 +70,7 @@ class Item01Coleta(Caso):
                 self.assertIn("Coleta falhou", self.log.getvalue())
 
     def test_so_um_arquivo_fala_com_o_google(self):
-        falam = [a.name for a in PACOTE.glob("*.py") if "googleapis" in a.read_text(encoding="utf-8")]
+        falam = [a.name for a in PACOTE.glob("*.py") if re.search(r"googleapis|accounts\.google", a.read_text(encoding="utf-8"))]
         self.assertEqual(falam, ["google.py"])
 
 
@@ -194,7 +195,7 @@ class Item04Publicacao(Caso):
     def test_perfis_em_lista(self):
         from avaliacoes.comum import Perfil
         from .apoio import PERFIL
-        self.ligar([PERFIL, Perfil("outro", "33", "44", "lugar", "outro.json")])
+        self.ligar([PERFIL, Perfil("outro", "lugar-de-exemplo-1", "outro.json")])
         self.passar()
         self.assertEqual({a.name for a in self.saida.iterdir()}, {"avaliacoes.json", "outro.json"})
         self.assertEqual(len(self.enviadas()), 6)

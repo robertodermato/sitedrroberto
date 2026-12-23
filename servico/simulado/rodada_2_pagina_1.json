@@ -31,7 +31,11 @@
       "starRating": "FIVE",
       "comment": "Texto de exemplo.",
       "createTime": "2026-12-20T13:05:00Z",
-      "updateTime": "2026-12-20T13:05:00Z"
+      "updateTime": "2026-12-20T13:05:00Z",
+      "reviewReply": {
+        "comment": "Resposta de exemplo.",
+        "updateTime": "2026-12-20T18:00:00Z"
+      }
     },
     {
       "name": "accounts/0/locations/0/reviews/exemplo-02",
@@ -53,7 +57,11 @@
       "starRating": "FIVE",
       "comment": "Texto de exemplo com emoji 😀 👍🏽 ❤️.",
       "createTime": "2026-12-18T13:05:00Z",
-      "updateTime": "2026-12-18T13:05:00Z"
+      "updateTime": "2026-12-18T13:05:00Z",
+      "reviewReply": {
+        "comment": "Resposta de exemplo.",
+        "updateTime": "2026-12-19T09:00:00Z"
+      }
     },
     {
       "name": "accounts/0/locations/0/reviews/exemplo-04",

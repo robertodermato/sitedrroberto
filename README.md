@@ -40,3 +40,27 @@ py -3.12 -m venv .venv
 - Testes, sem internet: `.venv\Scripts\python -m unittest`
 - Ver o resultado no site com Google e Telegram falsos: `.venv\Scripts\python -m simulado.demonstracao` e, depois, `.venv\Scripts\python servidor_de_teste.py --saida .local\demonstracao\saida`
 - Rodar: `.venv\Scripts\python -m avaliacoes rodar --dados .local\dados --saida .local\saida`, com o `.env` preenchido na raiz da pasta. Os nomes estão em `servico/.env.exemplo`.
+
+### Autorizar o acesso ao Google
+
+Feito uma vez, no computador, e de novo só se o Google recusar a chave. Antes, preencha `GOOGLE_CLIENT_ID` e `GOOGLE_CLIENT_SECRET` no `.env`, salve e feche o arquivo.
+
+```powershell
+.venv\Scripts\python -m avaliacoes autorizar
+```
+
+O navegador abre na página do Google. Entre com a conta que administra o perfil e permita o acesso, em até 5 minutos. O programa grava a linha `GOOGLE_REFRESH_TOKEN` do `.env`, sem mexer nas outras, e mostra a conferência. Se algo der errado, o `.env` fica como estava, e a tela diz o motivo.
+
+### Conferir as avaliações
+
+```powershell
+.venv\Scripts\python -m avaliacoes conferir
+```
+
+Lê todas as avaliações no Google e mostra só números: média, total, quantas têm texto, quantas têm resposta e outros. Não usa o Telegram e não grava nada.
+
+O `autorizar` e o `conferir` falam sempre com o Google de verdade, mesmo com `MODO=simulado`.
+
+### Perfis
+
+A lista fica em `servico/perfis.json`. O programa acha cada perfil pelo `place_id`, entre os que a conta autorizada administra. Os números da conta e do local não são escritos em lugar nenhum.

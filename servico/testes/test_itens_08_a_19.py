@@ -1,45 +1,24 @@
 """Seção 9, itens 8 a 19: segredos, simulado, IPv4, sinal de vida, Telegram, limites, log e primeiro contato."""
 
-import contextlib
-import io
 import os
 import re
 import socket
 import threading
 import unittest
 from datetime import timedelta
-from functools import partial
 from pathlib import Path
 from unittest import mock
 
-from avaliacoes import __main__ as comandos
 from avaliacoes import config, rede
-from avaliacoes.comum import Falha
 from avaliacoes.google import so_o_original
 from avaliacoes.servico import saudavel
-from avaliacoes.telegram import FalhaTelegram, Telegram, tamanho
+from avaliacoes.telegram import FalhaTelegram, tamanho
 from simulado.google_falso import GoogleFalso
 
-from .apoio import CHAT, RENOVACAO, SEGREDO, TOKEN, Caso, crua, paginas, sp
+from .apoio import CHAT, RENOVACAO, SEGREDO, TOKEN, Caso, ComEnv, comandos, crua, paginas, sp
 
 SERVICO = Path(config.__file__).resolve().parent.parent
 OS_CINCO = ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_REFRESH_TOKEN", "TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"]
-
-
-class ComEnv(Caso):
-    """Escreve um .env de teste; o de verdade nunca é lido."""
-
-    def env(self, **valores) -> Path:
-        arquivo = self.pasta / "teste.env"
-        arquivo.write_text("".join(f"{n}={v}\n" for n, v in valores.items()), encoding="utf-8")
-        return arquivo
-
-    def comando(self, *argumentos) -> tuple[int, str]:
-        tela = io.StringIO()
-        with mock.patch.dict(os.environ, clear=True), contextlib.redirect_stdout(tela), contextlib.redirect_stderr(tela), \
-                mock.patch.object(comandos, "Telegram", partial(Telegram, pedir=self.tg.pedir)):
-            codigo = comandos.principal([str(a) for a in argumentos], self.relogio)
-        return codigo, tela.getvalue()
 
 
 class Item08Segredos(ComEnv):
@@ -75,10 +54,6 @@ class Item08Segredos(ComEnv):
         self.assertFalse(c.simulado)
         self.assertEqual(c.chat, CHAT)
         self.assertFalse([s for s in (TOKEN, SEGREDO, RENOVACAO) if s in repr(c)])
-
-    def test_real_sem_conta_e_local_nao_sobe(self):
-        with self.assertRaisesRegex(Falha, "perfis.json"):
-            config.ler_perfis(config.PERFIS, simulado=False)
 
 
 class Item09Simulado(ComEnv):
@@ -151,7 +126,11 @@ class Item10IPv4(unittest.TestCase):
         def atender():
             conexao, _ = servidor.accept()
             with conexao:
-                recebido.append(conexao.recv(4096))
+                pedido = parte = conexao.recv(4096)
+                while parte and not pedido.endswith(b"\r\n\r\n{}"):  # o corpo vem separado; fechar sem ler derruba a conexão
+                    parte = conexao.recv(4096)
+                    pedido += parte
+                recebido.append(pedido)
                 conexao.sendall(b'HTTP/1.1 200 OK\r\nContent-Length: 11\r\nConnection: close\r\n\r\n{"ok":true}')
 
         linha = threading.Thread(target=atender)
