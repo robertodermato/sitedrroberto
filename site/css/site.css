@@ -81,12 +81,12 @@ main:focus { outline: none; }
 .menu a { display: flex; align-items: center; min-height: 48px; text-decoration: none; }
 .menu a:hover { text-decoration: underline; text-underline-offset: .3em; }
 .tema span { display: inline-flex; align-items: center; gap: .5rem; }
-.tema svg { width: 1.25rem; height: 1.25rem; }
+.tema svg { width: 1.25rem; height: 1.25rem; flex: none; }
 .tema .para-claro { display: none; }
 [data-tema="escuro"] .tema .para-claro { display: inline-flex; }
 [data-tema="escuro"] .tema .para-escuro { display: none; }
 .idioma { display: inline-flex; align-items: center; min-height: 48px; margin: 0 1.25rem 0 auto; text-underline-offset: .3em; }
-.voltar { display: inline-flex; align-items: center; min-height: 48px; text-underline-offset: .3em; }
+.voltar { display: inline-flex; align-items: center; min-height: 48px; margin-right: .5rem; text-underline-offset: .3em; }
 .abre-menu { font-weight: 600; text-decoration: underline; text-underline-offset: .3em; padding-right: 1rem; }
 html:not(.js) .topo button, html:not(.js) .so-js { display: none; }
 
@@ -177,6 +177,8 @@ caption { text-align: left; font-weight: 600; font-size: 1.1875rem; padding-bott
 th, td { text-align: left; vertical-align: baseline; padding: .3rem 0; }
 th { font-weight: 400; padding-right: 2rem; }
 td { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.avisos { width: fit-content; margin-bottom: 1.75rem; padding: .85rem 1.25rem; border-radius: 10px; background: var(--pagina); font-size: 1.1875rem; font-weight: 600; line-height: 1.4; }
+.avisos p + p { margin-top: .5rem; }
 .local-contato a { display: inline-flex; align-items: center; min-height: 48px; font-weight: 600; text-underline-offset: .25em; margin-left: .35rem; }
 .mapa iframe { display: block; width: 100%; height: clamp(320px, 45vw, 480px); border: 0; }
 
@@ -219,6 +221,15 @@ td { font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; 
 }
 @media (max-width: 699px) {
   .cartoes:not(.todos) > :nth-child(n+4) { display: none; }
+}
+/* Nas políticas, "Voltar ao site" é mais largo do que "Menu". Onde os três não cabem lado a lado,
+   o nome do tema ocupa duas linhas, e o botão não desce. O inglês é mais comprido. */
+@media (max-width: 429px) {
+  :lang(en) .voltar ~ .tema { width: min-content; line-height: 1.2; text-align: left; }
+  :lang(en) .voltar + .idioma { margin-right: .75rem; }
+}
+@media (max-width: 389px) {
+  .voltar ~ .tema { width: min-content; line-height: 1.2; text-align: left; }
 }
 @media (max-width: 599px) {
   /* Deixa livre a coluna do botão do WhatsApp na primeira tela. */

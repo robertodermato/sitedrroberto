@@ -7,6 +7,9 @@ Quem chama é o gancho .githooks/pre-push, que o git liga com:
 Compara a pasta site/ de cada commit enviado com a da origin/main. Se ela mudou, as quatro
 páginas têm de trazer a mesma versão, maior que a da origin/main, com a data de hoje.
 
+No envio à redesenho, compara também com a da origin/redesenho: se site/ mudou, a versão tem de ser
+maior do que a que já está lá, para Roberto ver na prévia que ela mudou.
+
 A data de hoje só não é exigida em duas situações, em que ela já foi conferida antes:
 - no envio à main de um commit que já está na origin/redesenho, porque Roberto o aprovou na prévia;
 - no envio à redesenho que deixa site/ igual ao da origin/redesenho.
@@ -65,6 +68,12 @@ def linha_da_versao(texto, pagina):
         return None
 
 
+def maior_versao(textos):
+    """A maior versão escrita nas páginas de um commit, dadas como {página: texto}."""
+    linhas = filter(None, (linha_da_versao(texto, pagina) for pagina, texto in textos.items()))
+    return max((versao for versao, _ in linhas), default=SEM_LINHA)
+
+
 def sem_a_versao(texto):
     return re.sub(r'<p class="versao">.*?</p>', "", texto)
 
@@ -88,14 +97,16 @@ def conferir(commit, destino, hoje):
         return ["O git não conseguiu comparar site/ com a origin/main."], []
 
     data_livre = False
+    textos = {pagina: ler(commit, pagina) for pagina in PAGINAS}
+    no_ar = {pagina: ler(MAIN, pagina) for pagina in PAGINAS}
+    ja_enviadas = {"origin/main": no_ar}
     if existe(REDESENHO):
         if destino == "refs/heads/main":
             data_livre = git("merge-base", "--is-ancestor", commit, REDESENHO).returncode == 0
         elif destino == "refs/heads/redesenho":
             data_livre = git("diff", "--quiet", REDESENHO, commit, "--", "site/").returncode == 0
-
-    textos = {pagina: ler(commit, pagina) for pagina in PAGINAS}
-    no_ar = {pagina: ler(MAIN, pagina) for pagina in PAGINAS}
+            if not data_livre:
+                ja_enviadas["origin/redesenho"] = {pagina: ler(REDESENHO, pagina) for pagina in PAGINAS}
 
     def mudou_o_texto(pagina):
         return sem_a_versao(textos[pagina]) != sem_a_versao(no_ar[pagina])
@@ -117,11 +128,10 @@ def conferir(commit, destino, hoje):
     if len(set(linhas.values())) > 1:
         erros.append("As páginas não têm a mesma versão e a mesma data: " + "; ".join(
             f"{pagina} diz {escrita(versao)}, de {por_extenso(data)}" for pagina, (versao, data) in linhas.items()) + ".")
-    publicadas = filter(None, (linha_da_versao(texto, pagina) for pagina, texto in no_ar.items()))
-    maior = max((versao for versao, _ in publicadas), default=SEM_LINHA)
+    maior, onde = max((maior_versao(paginas), ramo) for ramo, paginas in ja_enviadas.items())
     for pagina, (versao, data) in linhas.items():
         if versao <= maior:
-            erros.append(f"{pagina}: site/ mudou, e a versão {escrita(versao)} não subiu. A da origin/main é a {escrita(maior)}.")
+            erros.append(f"{pagina}: site/ mudou, e a versão {escrita(versao)} não subiu. A da {onde} é a {escrita(maior)}.")
         if data != hoje and not data_livre:
             erros.append(f"{pagina}: a data é {por_extenso(data)}, e hoje é {por_extenso(hoje)}.")
     return erros, avisos

@@ -9,7 +9,7 @@ Código do site robertodermatologista.com.br. São arquivos prontos, em HTML, CS
   - `privacidade.html`: a política de privacidade. Se mudar o que o site ou o programa das avaliações guardam, mude o texto dela junto.
   - `en/index.html` e `en/privacy.html`: as mesmas duas páginas em inglês, com o mesmo CSS, script e fotos. Mudança no texto de uma língua entra na outra na mesma versão. Em inglês, a seção de avaliações mostra só a média, o total e os botões.
   - `css/site.css`: cores, letra e composição. As cores ficam no começo do arquivo.
-  - `js/site.js`: menu do celular, tema claro e escuro, avaliações e mapa.
+  - `js/site.js`: menu do celular, tema claro e escuro, mapa, avisos de data especial e avaliações.
   - `fontes/`: a fonte Literata, de licença aberta (SIL OFL), com o texto da licença.
   - `img/`: as fotos já cortadas e reduzidas.
 - `originais/`: as fotos no tamanho original. Não são publicadas.
@@ -28,12 +28,16 @@ Depois, abra http://127.0.0.1:8000 no navegador. Para encerrar, Ctrl+C. Assim, a
 ## Versão no rodapé
 
 A última linha do rodapé diz qual versão está no ar. Todo envio que muda `site/` sobe o número e põe a data do dia, iguais nas quatro páginas: "Versão 2.0, de 26/12/2026" em português e "Version 2.0, December 26, 2026" em inglês. Envio que só muda o resto não mexe nela.
-Antes de cada `git push`, o gancho `.githooks/pre-push` roda o `ferramentas/confere_versao.py`, que compara `site/` com a `origin/main` e recusa o envio se a linha estiver errada. No envio à `main`, a data pode ser de outro dia se o commit já está na `origin/redesenho`. Se uma página em português mudou e a par em inglês não, ele só avisa.
+Antes de cada `git push`, o gancho `.githooks/pre-push` roda o `ferramentas/confere_versao.py`, que compara `site/` com a `origin/main` e recusa o envio se a linha estiver errada. No envio à `redesenho`, ele compara também com a `origin/redesenho`: se `site/` mudou, o número tem de ser maior do que o que já está lá. No envio à `main`, a data pode ser de outro dia se o commit já está na `origin/redesenho`. Se uma página em português mudou e a par em inglês não, ele só avisa.
 O gancho se liga uma vez em cada cópia do repositório, na raiz da pasta: `git config core.hooksPath .githooks`
 
 ## Avaliações
 
 A página lê `/dados/avaliacoes.json`, no próprio endereço. Esse arquivo não fica no repositório: quem o grava é o serviço de avaliações. Na VPS, o servidor do site o entrega nesse endereço; no computador, quem faz isso é o `servidor_de_teste.py`. Se o arquivo não existir, tiver erro ou estiver com mais de 30 dias em `gerado_em`, a seção mostra só o texto e os dois botões do Google.
+
+## Aviso de data especial
+
+Vem do mesmo arquivo, na chave `horarios`, e aparece acima da tabela de horário nas duas páginas principais: "Fechado em 02/02.", por exemplo. Entra 15 dias antes, sai depois do último dia, pela data de Porto Alegre, e são no máximo três. As frases ficam no HTML de cada página, em `data-dia`, `data-periodo` e `data-horario`; o script só põe as datas e as horas. Para marcar uma data, use o bot, explicado em "Horários no Google": o site muda sozinho.
 
 ## Serviço de avaliações
 

@@ -1,4 +1,4 @@
-/* Tema, menu do celular, avaliações e mapa. Nenhum texto de tela mora aqui: tudo é lido do HTML. */
+/* Tema, menu do celular, mapa, avisos de data especial e avaliações. Nenhum texto de tela mora aqui: tudo é lido do HTML. */
 (function () {
   'use strict';
   var raiz = document.documentElement;
@@ -55,12 +55,60 @@
     quadro.focus();
   });
 
+  /* ---------- Avisos de data especial, acima da tabela de horário ---------- */
+  var idioma = raiz.lang;
+  var UM_DIA = 24 * 60 * 60 * 1000;
+  var AVISAR_ANTES = 15 * UM_DIA;
+  var MAXIMO_DE_AVISOS = 3;
+  var HORA = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+  /* "2027-02-02" em milissegundos, para comparar dias. NaN se a data não existe: nenhuma comparação com NaN passa. */
+  function contar(texto) {
+    var data = new Date(texto + 'T00:00:00Z');
+    return !isNaN(data) && data.toISOString().slice(0, 10) === texto ? +data : NaN;
+  }
+  /* 02/02 em português, February 2 em inglês. O espaço não quebra a linha. */
+  function escreverDia(texto) {
+    var formato = idioma === 'en' ? { month: 'long', day: 'numeric' } : { day: '2-digit', month: '2-digit' };
+    formato.timeZone = 'UTC';
+    return new Intl.DateTimeFormat(idioma, formato).format(contar(texto)).replace(' ', '\u00a0');
+  }
+  /* "08:45" como na tabela da página: 8h45 em português, 8:45 am em inglês. */
+  function escreverHora(texto) {
+    var horas = +texto.slice(0, 2);
+    var minutos = texto.slice(3) === '00' ? '' : texto.slice(3);
+    if (idioma !== 'en') return horas + 'h' + minutos;
+    return (horas % 12 || 12) + (minutos && ':' + minutos) + '\u00a0' + (horas < 12 ? 'am' : 'pm');
+  }
+  function escreverAviso(caixa, h) {
+    var umDia = h.de === h.ate;
+    var trocado = !h.fechado;
+    if (trocado && !(umDia && HORA.test(h.abre) && HORA.test(h.fecha))) return '';
+    var frase = caixa.getAttribute(trocado ? 'data-horario' : umDia ? 'data-dia' : 'data-periodo')
+      .replace('{de}', escreverDia(h.de)).replace('{ate}', escreverDia(h.ate));
+    return trocado ? frase.replace('{abre}', escreverHora(h.abre)).replace('{fecha}', escreverHora(h.fecha)) : frase;
+  }
+
+  function mostrarAvisos(dados) {
+    var caixa = um('[data-avisos]');
+    /* O dia de hoje em Porto Alegre, qualquer que seja o fuso do visitante. "sv" escreve 2027-02-02. */
+    var hoje = contar(new Date().toLocaleDateString('sv', { timeZone: 'America/Sao_Paulo' }));
+    var frases = dados.horarios.filter(function (h) {
+      return h && contar(h.de) <= contar(h.ate) && contar(h.de) - hoje <= AVISAR_ANTES && hoje <= contar(h.ate);
+    }).sort(function (a, b) {
+      return contar(a.de) - contar(b.de);
+    }).map(function (h) { return escreverAviso(caixa, h); }).filter(Boolean).slice(0, MAXIMO_DE_AVISOS);
+    frases.forEach(function (frase) {
+      caixa.appendChild(document.createElement('p')).textContent = frase;
+    });
+    caixa.hidden = !frases.length;
+  }
+
   /* ---------- Avaliações ---------- */
   var MAXIMO = 6;
-  var VALIDADE = 30 * 24 * 60 * 60 * 1000; /* prazo do Google: 30 dias */
+  var VALIDADE = 30 * UM_DIA; /* prazo do Google: 30 dias */
   var lista = um('[data-avaliacoes]');
   var cartoes = um('[data-cartoes]'); /* a página em inglês não tem cartões: só a média e o total */
-  var idioma = raiz.lang;
 
   function lerData(texto) {
     var p = /^(\d{4})-(\d{2})-(\d{2})/.exec(texto);
@@ -143,8 +191,9 @@
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(conferirCortes);
   }
 
-  fetch(lista.getAttribute('data-avaliacoes'), { cache: 'no-cache' })
-    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-    .then(mostrarAvaliacoes)
-    .catch(function () { /* sem avaliações: ficam o texto e os dois botões do Google */ });
+  /* ---------- O arquivo do serviço: os avisos e as avaliações não dependem um do outro ---------- */
+  var arquivo = fetch(lista.getAttribute('data-avaliacoes'), { cache: 'no-cache' })
+    .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); });
+  arquivo.then(mostrarAvisos).catch(function () { /* sem avisos: fica só a tabela de horário */ });
+  arquivo.then(mostrarAvaliacoes).catch(function () { /* sem avaliações: ficam o texto e os dois botões do Google */ });
 })();
