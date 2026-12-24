@@ -1,5 +1,6 @@
-"""Seção 9A, itens 1 a 9: a conversa com o bot, a gravação no Google, o desfazer e as falhas."""
+"""Seção 9A, itens 1 a 9 e 15: a conversa com o bot, o menu, a gravação no Google, o desfazer e as falhas."""
 
+import ast
 import json
 import re
 import sqlite3
@@ -10,7 +11,8 @@ from unittest import mock
 from urllib.parse import parse_qsl, urlsplit
 
 from avaliacoes import arquivos, config, horarios, rede
-from avaliacoes.telegram import tamanho
+from avaliacoes import mensagens_horarios as textos
+from avaliacoes.telegram import LIMITE_DO_TEXTO, MARCA_DO_SIMULADO, tamanho
 
 from .apoio import CHAT, RENOVACAO, SEGREDO, TOKEN
 from .apoio_horarios import (CLINICA, ERRO_500, FORA_DO_AR, OS_DOIS, OS_QUATRO, PERFIS, ROBERTO, SO_CLINICA, SO_ROBERTO, ComHorarios,
@@ -28,6 +30,103 @@ ONZE = [marcada(15, 2, 2027), marcada(16, 2, 2027), marcada(1, 3, 2027, "08:00-1
 
 class Queda(BaseException):
     """O programa morre no meio, sem tempo de tratar nada."""
+
+
+class Menu(ComHorarios):
+    """Item 15: o menu da barra, cadastrado uma vez a cada subida."""
+
+    COMANDOS = ["ajuda", "tutorial", "datas"]
+
+    def rodar(self, voltas: int = 3) -> None:
+        """Sobe pela porta da frente, dá algumas voltas e cai."""
+        self.ligar(PERFIS)
+        passo, feitas = self.servico.passo, []
+
+        def contado():
+            if len(feitas) == voltas:
+                raise Queda
+            feitas.append(1)
+            passo()
+
+        with mock.patch.object(self.servico, "passo", contado), self.assertRaises(Queda):
+            self.servico.rodar()
+
+    def cadastros(self) -> list[dict]:
+        return [dados for acao, dados in self.tg.pedidos if acao == "setMyCommands"]
+
+    def test_uma_vez_por_subida_e_so_na_conversa_de_roberto(self):
+        self.rodar()
+        self.assertEqual(self.tg.pedidos[0][0], "setMyCommands")
+        self.assertEqual(len(self.cadastros()), 1)
+        self.assertEqual(self.cadastros()[0]["scope"], {"type": "chat", "chat_id": CHAT})
+        self.assertEqual(list(self.tg.menus), ["chat"])
+        self.assertEqual([nome for nome, _ in self.tg.menus["chat"]], self.COMANDOS)
+        self.rodar()
+        self.assertEqual(len(self.cadastros()), 2)
+
+    def test_todo_item_do_menu_funciona_com_um_toque(self):
+        self.rodar()
+        for nome, comeco in zip(self.COMANDOS, ("Mande o pedido assim:", "Como mudar o horário no Google", "Datas marcadas no Google"), strict=True):
+            self.assertTrue(self.dizer(f"/{nome}").startswith(comeco))
+
+    def test_falha_no_cadastro_nao_derruba_nem_avisa(self):
+        recusas = [(400, {"ok": False, "description": "Bad Request: chat not found"}), (401, {"ok": False}), (404, {"ok": False}),
+                   (500, {"ok": False}), (429, {"ok": False}), (200, {})]
+        for resposta in recusas:
+            with self.subTest(resposta=resposta):
+                self.log.truncate(0)
+                self.tg.respostas_forcadas = [resposta]
+                self.rodar()
+                self.assertEqual(self.cadastros(), [])  # recusado, e sem nova tentativa
+                self.assertIn("Menu do Telegram não cadastrado: ", self.log.getvalue())
+                self.assertIn("Execução boa registrada.", self.log.getvalue())
+        self.assertEqual([t for t in self.enviadas() if "menu" in t.lower() or "Não consegui" in t or "Deu erro" in t], [])
+        self.assertIn("Fechar terça-feira", self.dizer("/fechar 02/02"))
+
+    def test_telegram_fora_do_ar_na_subida(self):
+        self.tg.fora_do_ar = True
+        self.rodar(voltas=1)
+        self.assertIn("Menu do Telegram não cadastrado: o Telegram não respondeu (setMyCommands).", self.log.getvalue())
+        self.assertNotIn(TOKEN, self.log.getvalue())
+        self.tg.fora_do_ar = False
+        self.passar(2)
+        self.assertEqual(self.dizer("/ajuda"), textos.AJUDA)
+
+    def test_resposta_que_o_programa_nao_espera(self):
+        with mock.patch.object(self.tg, "_setMyCommands", side_effect=ValueError("resposta estranha"), create=True):
+            self.rodar()
+        self.assertIn("Menu do Telegram não cadastrado", self.log.getvalue())
+
+
+class Ensina(unittest.TestCase):
+    """Item 15: toda frase que ensina um comando o mostra com a barra, e os textos cabem numa mensagem."""
+
+    COMANDO = r"(?:fechar|abrir|hor[aá]rio|datas|ajuda|tutorial|help)"
+
+    def test_nenhuma_frase_ensina_comando_sem_a_barra(self):
+        """Vale para todo texto escrito nos módulos que falam com Roberto, inclusive o das falhas raras."""
+        vistas = 0
+        for nome in ("pedidos", "mensagens_horarios", "agenda", "horarios", "feriados", "google", "mensagens", "servico", "telegram"):
+            arvore = ast.parse((PACOTE / f"{nome}.py").read_text(encoding="utf-8"))
+            for no in ast.walk(arvore):
+                if isinstance(no, ast.JoinedStr):  # f"...": o que é calculado vira uma data qualquer
+                    frase = "".join(p.value if isinstance(p, ast.Constant) else "02/02" for p in no.values)
+                elif isinstance(no, ast.Constant) and isinstance(no.value, str):
+                    frase = no.value
+                else:
+                    continue
+                vistas += len(re.findall(rf"/{self.COMANDO}\b", frase))
+                with self.subTest(modulo=nome, frase=frase[:80]):
+                    self.assertNotRegex(frase, rf"(?i)\b(?:escreva|mande)(?: assim)?:? \"?{self.COMANDO}\b")
+                    # Em minúscula e sem acento é comando. "Fechar 02/02" e "o horário 02/02" são a pergunta.
+                    self.assertNotRegex(frase, r"(?<![/\w])(?:fechar|abrir|horario) \d\d/\d\d")
+                    self.assertNotRegex(frase, r"(?i)\bescreva(?: assim)?:? \d\d/\d\d")
+        self.assertGreater(vistas, 20)
+
+    def test_cabem_numa_mensagem(self):
+        recusa = 'Não entendi "' + '" e "'.join(["🙂" * 40] * 3) + '" e não fiz nada.\n\n'
+        for texto in (textos.AJUDA, textos.TUTORIAL, recusa + textos.AJUDA):
+            self.assertLessEqual(tamanho(f"{MARCA_DO_SIMULADO}\n{texto}"), LIMITE_DO_TEXTO)
 
 
 class LinhasDaTabela(ComHorarios):
@@ -143,14 +242,36 @@ class LinhasDaTabela(ComHorarios):
         self.assertEqual(self.botoes, [])
 
     def test_ajuda_start_e_o_que_nao_entende_mostram_os_exemplos(self):
-        for texto in ("ajuda", "/start", "bom dia", "fechar 31/12 depois do almoço"):
+        for texto in ("ajuda", "/start", "/help", "bom dia", "fechar 31/12 depois do almoço"):
             with self.subTest(texto=texto):
                 resposta = self.dizer(texto)
-                for exemplo in ("fechar 02/02\n", "fechar 26/12 a 02/01\n", "fechar 08/02 e 09/02\n", "31/12 das 8h às 12h\n",
-                                "fechar 31/12 às 12h\n", "abrir 02/02\n", "datas\n"):
-                    self.assertIn(exemplo, resposta)
+                self.assertTrue(resposta.endswith(textos.AJUDA))
+                for exemplo in ("/fechar 02/02\n", "/fechar 26/12 a 02/01\n", "/fechar 08/02 e 09/02\n", "/horario 31/12 das 8h às 12h\n",
+                                "/fechar 31/12 às 12h\n", "/abrir 02/02\n", "/datas\n"):
+                    self.assertIn("\n" + exemplo, resposta)
                 self.assertEqual(self.botoes, [])
         self.assertTrue(resposta.startswith('Não entendi "depois" e "almoço" e não fiz nada.'))
+        self.assertEqual(self.gravacoes() + self.gravacoes(ensaio=True), [])
+
+    def test_tutorial(self):
+        for texto in ("/tutorial", "tutorial"):
+            self.assertEqual(self.dizer(texto), textos.TUTORIAL)
+            self.assertEqual(self.botoes, [])
+
+    def test_comando_horario_do_pedido_ao_desfazer(self):
+        self.assertEqual(self.dizer("/horario 24/02 das 8h às 12h"),
+                         "Trocar o horário de quarta-feira, 24/02/2027, para 8h às 12h?\nHoje no Google:\nDr. Roberto: 8h45 às 13h\nClínica: 8h às 18h")
+        self.assertEqual((self.botoes, self.gravacoes()), (OS_QUATRO, []))
+        self.assertEqual(self.apertar(OS_DOIS), "Feito e conferido no Google: quarta-feira, 24/02/2027, das 8h às 12h nos dois perfis.")
+        self.assertEqual([self.datas(perfil)[D(2027, 2, 24)] for perfil in (ROBERTO, CLINICA)], ["8:0-12:0"] * 2)
+        self.assertTrue(self.apertar("Desfazer").startswith("Desfeito e conferido no Google: quarta-feira, 24/02/2027"))
+        self.assertNotIn(D(2027, 2, 24), self.datas(ROBERTO))
+
+    def test_comando_sem_data_recebe_so_o_que_falta(self):
+        for texto, resposta in (("/fechar", "Falta a data. Escreva assim: /fechar 02/02"), ("/abrir", "Falta a data. Escreva assim: /abrir 02/02"),
+                                ("/horario", "Faltam a data e as horas. Escreva assim: /horario 24/02 das 8h às 12h")):
+            self.assertEqual(self.dizer(texto), resposta)
+            self.assertEqual(self.botoes, [])
         self.assertEqual(self.gravacoes() + self.gravacoes(ensaio=True), [])
 
     def test_recusas_chegam_com_o_motivo_e_sem_botao(self):
@@ -345,7 +466,7 @@ class Gravacao(ComHorarios):
                 self.assertEqual(texto.startswith("Feito e conferido"), conferido)
                 self.assertGreaterEqual((self.relogio.agora() - inicio).total_seconds(), 5 * min(atraso, 2))
         self.assertEqual(texto, "Quinta-feira, 04/02/2027, fechado no perfil da clínica: o Google aceitou, mas ainda não mostra a mudança. "
-                                "Escreva datas daqui a alguns minutos.")
+                                "Escreva /datas daqui a alguns minutos.")
         self.assertIn(D(2027, 2, 4), self.datas(CLINICA))
 
     def test_mudanca_que_ainda_nao_aparece_nao_se_perde_no_pedido_seguinte(self):
@@ -420,7 +541,7 @@ class Desfazer(ComHorarios):
                     self.dizer("09/02 das 8h às 12h")
                     self.apertar(SO_CLINICA)
                 antes, gravacoes = (self.no_google(ROBERTO), self.no_google(CLINICA)), len(self.gravacoes())
-                self.assertTrue(self.apertar("Desfazer", numero).endswith("\nEssa data mudou depois. Escreva datas para ver como está."))
+                self.assertTrue(self.apertar("Desfazer", numero).endswith("\nEssa data mudou depois. Escreva /datas para ver como está."))
                 self.assertEqual((self.no_google(ROBERTO), self.no_google(CLINICA)), antes)
                 self.assertEqual((len(self.gravacoes()), self.tg.mensagens[numero]["botoes"]), (gravacoes, []))
 
@@ -627,7 +748,7 @@ class FalhaDoGoogle(ComHorarios):
     def test_datas_sem_o_google(self):
         self.google.erro = FORA_DO_AR
         self.assertEqual(self.dizer("datas"), "Não consegui ler os horários no Google.\nMotivo: o Google não respondeu.\n"
-                                              "Escreva datas de novo daqui a alguns minutos.")
+                                              "Escreva /datas de novo daqui a alguns minutos.")
         self.google.erro = None
         self.google.falha_dos_horarios = {(CLINICA, "GET"): ERRO_500}
         self.assertIn("Clínica:\nnão consegui ler (o Google recusou a leitura dos horários (código 500, INTERNAL))", self.dizer("datas"))

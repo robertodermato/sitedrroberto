@@ -1,6 +1,7 @@
 """Tudo o que fala com o Telegram. Limites conferidos na documentação da Bot API 10.5, em 22/12/2026."""
 
 import json
+from collections.abc import Iterable
 from http.client import HTTPException
 
 from . import rede
@@ -46,6 +47,11 @@ class Telegram:
     def responder_clique(self, clique: str, texto: str) -> None:
         aviso = self._marca.replace("\n", ": ") + texto
         self._chamar("answerCallbackQuery", {"callback_query_id": clique, "text": aviso}, aceita_400=True)
+
+    def cadastrar_menu(self, comandos: Iterable[tuple[str, str]]) -> None:
+        """O menu da barra, com o nome sem ela. Só na conversa de Roberto: quem mais abrir o bot não o vê."""
+        self._chamar("setMyCommands", {"commands": [{"command": nome, "description": texto} for nome, texto in comandos],
+                                       "scope": {"type": "chat", "chat_id": self.chat}})
 
     def novidades(self, espera: int) -> list[dict]:
         pedido = {"timeout": espera, "allowed_updates": ["message", "callback_query"]}

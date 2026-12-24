@@ -1,6 +1,7 @@
-"""Telegram falso, com os limites do verdadeiro: 4.096 caracteres, 64 bytes no botão e 48 horas para apagar."""
+"""Telegram falso, com os limites do verdadeiro: 4.096 caracteres, 64 bytes no botão, 48 horas para apagar e os do menu."""
 
 import json
+import re
 from datetime import timedelta
 
 
@@ -11,6 +12,7 @@ class TelegramFalso:
         self.mensagens: dict[int, dict] = {}
         self.historico: list[tuple[str, int, str, list[str]]] = []
         self.avisos: list[str] = []
+        self.menus: dict[str, list[tuple[str, str]]] = {}  # por escopo
         self.fila: list[dict] = []
         self.pedidos: list[tuple[str, dict]] = []
         self.fora_do_ar = False
@@ -92,6 +94,16 @@ class TelegramFalso:
 
     def _answerCallbackQuery(self, dados):
         self.avisos.append(dados["text"])
+        return None, True
+
+    def _setMyCommands(self, dados):
+        comandos = [(c["command"], c["description"]) for c in dados["commands"]]
+        if len(comandos) > 100 or not all(re.fullmatch("[a-z0-9_]{1,32}", nome) and 1 <= len(texto) <= 256 for nome, texto in comandos):
+            return "BOT_COMMAND_INVALID", None
+        escopo = dados.get("scope") or {"type": "default"}
+        if escopo["type"] == "chat" and escopo["chat_id"] != self.chat:
+            return "chat not found", None
+        self.menus[escopo["type"]] = comandos
         return None, True
 
     def _getUpdates(self, dados):

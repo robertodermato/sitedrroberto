@@ -59,6 +59,7 @@ class Servico:
 
     def rodar(self) -> None:
         registro.info("Serviço no ar.")
+        self.agenda.cadastrar_menu()
         while True:
             self.passo()
 

@@ -137,7 +137,8 @@ def horarios(opcoes, relogio: Relogio) -> int:
         print(textos.recusa(recusa))
         return 2 if falhas else 0
     if not isinstance(pedido, pedidos.Pedido):
-        print(textos.AJUDA if pedido == pedidos.AJUDA else textos.datas(nomes, lidos, falhas, hoje))
+        prontos = {pedidos.AJUDA: textos.AJUDA, pedidos.TUTORIAL: textos.TUTORIAL}
+        print(prontos.get(pedido) or textos.datas(nomes, lidos, falhas, hoje))
         return 2 if falhas else 0
     texto, botoes = textos.pergunta(pedido, nomes, lidos, falhas)
     print("\n".join([texto, *(f"[{rotulo}]" for rotulo, _, _ in botoes)]))

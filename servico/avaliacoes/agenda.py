@@ -48,6 +48,14 @@ class Agenda:
     def hoje(self) -> date:
         return self.relogio.agora().astimezone(self.fuso).date()
 
+    def cadastrar_menu(self) -> None:
+        """Uma vez, ao subir. O menu é um atalho: sem ele, tudo continua valendo, e a falha só vai para o registro."""
+        try:
+            self.telegram.cadastrar_menu(textos.MENU)
+            registro.info("Menu do Telegram cadastrado.")
+        except Exception as erro:
+            registro.warning("Menu do Telegram não cadastrado: %s.", resumo(erro))
+
     # ---------- A cada volta do serviço ----------
 
     def ler_na_proxima_volta(self) -> None:
@@ -116,6 +124,8 @@ class Agenda:
             return
         if pedido == pedidos.AJUDA:
             self.telegram.enviar(textos.AJUDA)
+        elif pedido == pedidos.TUTORIAL:
+            self.telegram.enviar(textos.TUTORIAL)
         elif pedido == pedidos.DATAS:
             texto = textos.datas(self.nomes, *self._ler_todos(), self.hoje)
             self.telegram.enviar(textos.caber(texto, self.telegram.limite))

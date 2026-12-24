@@ -38,7 +38,7 @@ class Lembretes(ComHorarios):
         self.subir()
         saiu = self.dias(date(2027, 1, 5), date(2027, 1, 28))
         self.assertEqual(saiu, {"23/01": ["Terça-feira, 02/02/2027, é Navegantes. O Google mostra aberto:\nDr. Roberto: 8h45 às 18h\n"
-                                          "Clínica: 8h às 18h\nPara encurtar o horário, escreva: 02/02 das 8h às 12h"]})
+                                          "Clínica: 8h às 18h\nPara encurtar o horário, escreva: /horario 02/02 das 8h às 12h"]})
         self.assertEqual(self.botoes, [OS_DOIS, SO_ROBERTO, SO_CLINICA, VAMOS_ABRIR])
         primeiro = self.numero
         # Sem resposta, repete uma vez, a 2 dias, e o primeiro perde os botões. Os de Carnaval vêm no meio.
@@ -372,6 +372,9 @@ class Comando(ComHorarios, ComEnv):
         feitos = len(self.gravacoes(ensaio=True))
         self.assertIn('Não entendi "depois" e "almoço" e não fiz nada.', self.horarios("--ensaio", "fechar 31/12 depois do almoço")[1])
         self.assertIn("Datas marcadas no Google", self.horarios("--ensaio", "datas")[1])
+        self.assertIn("mande /tutorial.", self.horarios("--ensaio", "ajuda")[1])
+        self.assertIn("Como mudar o horário no Google", self.horarios("--ensaio", "tutorial")[1])
+        self.assertIn("Falta a data. Escreva assim: /fechar 02/02", self.horarios("--ensaio", "fechar")[1])
         self.assertEqual(len(self.gravacoes(ensaio=True)), feitos)
 
     def test_google_fora_do_ar(self):

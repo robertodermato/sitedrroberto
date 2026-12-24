@@ -76,16 +76,19 @@ O mesmo bot do Telegram fecha datas, encurta o horário e reabre, nos dois perfi
 
 | Mensagem | O que faz |
 |---|---|
-| `fechar 02/02` | fecha o dia |
-| `fechar 26/12 a 02/01` | fecha todos os dias do período |
-| `fechar 08/02 e 09/02` | fecha as datas da lista |
-| `31/12 das 8h às 12h` | troca o horário do dia |
-| `fechar 31/12 às 12h` | abre no horário normal e fecha às 12h |
-| `abrir 02/02` | tira a marcação |
-| `datas` | mostra as datas marcadas no Google |
-| `ajuda` | mostra os exemplos |
+| `/fechar 02/02` | fecha o dia |
+| `/fechar 26/12 a 02/01` | fecha todos os dias do período |
+| `/fechar 08/02 e 09/02` | fecha as datas da lista |
+| `/fechar 31/12 às 12h` | abre no horário normal e fecha às 12h |
+| `/horario 31/12 das 8h às 12h`, ou só `31/12 das 8h às 12h` | troca o horário do dia |
+| `/abrir 02/02` | tira a marcação |
+| `/datas` | mostra as datas marcadas no Google |
+| `/ajuda` ou `/help` | mostra os exemplos |
+| `/tutorial` | explica cada comando |
 
-Também servem `fecha` e `feche`, `abre`, `abra`, `reabrir`, `reabre` e `reabra`, e a hora sem o `h`, como `das 8 às 12`. Palavra que o programa não conhece faz o pedido inteiro ser recusado. "Desfazer" vale por 7 dias. O bot também lembra os feriados de Porto Alegre, com até 10 dias de antecedência. As datas do perfil do Dr. Roberto vão para o site na chave `horarios` do `avaliacoes.json`.
+A barra é opcional. Também servem `fecha` e `feche`; `abre`, `abra`, `reabrir`, `reabre` e `reabra`; `mudar`, `muda`, `trocar` e `troca`, sozinhos ou antes de `horario`; e a hora sem o `h`, como `das 8 às 12`. Comando sem data recebe só o que falta. Palavra que o programa não conhece faz o pedido inteiro ser recusado. "Desfazer" vale por 7 dias. O bot também lembra os feriados de Porto Alegre, com até 10 dias de antecedência. As datas do perfil do Dr. Roberto vão para o site na chave `horarios` do `avaliacoes.json`.
+
+O menu que aparece ao digitar a barra tem só `/ajuda`, `/tutorial` e `/datas`. O serviço o cadastra ao subir, só para a conversa de Roberto. Se o cadastro falhar, fica no registro, e o serviço sobe do mesmo jeito.
 
 Para ver no computador o que o Google tem, sem o Telegram e sem gravar nada:
 

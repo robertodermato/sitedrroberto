@@ -1,12 +1,14 @@
-"""Seção 9A, itens 5 e 11, e a regra do item 12: o que o bot entende, o que recusa, os feriados e o que vai para o site."""
+"""Seção 9A, itens 5, 11 e 15, e a regra do item 12: o que o bot entende, o que recusa, os feriados e o que vai para o site."""
 
+import re
 import unittest
 from datetime import date, timedelta
 
 from avaliacoes import feriados, pedidos
+from avaliacoes import mensagens_horarios as textos
 from avaliacoes.google import ler_horarios
 from avaliacoes.horarios import para_o_site
-from avaliacoes.pedidos import AJUDA, DATAS, Pedido, Recusa, entender
+from avaliacoes.pedidos import AJUDA, DATAS, TUTORIAL, Pedido, Recusa, entender
 from simulado.google_falso import DO_PRIMEIRO, semana
 
 from .apoio_horarios import marcada
@@ -78,9 +80,35 @@ class Entende(unittest.TestCase):
         self.confere(Pedido("fechar_as", (D(2026, 12, 31),), fecha=12 * 60), "fechar 31/12 às 12", "fechar 31/12 as 12", "fecha 31/12, às 12",
                      "feche quinta, 31/12, às 12")
 
-    def test_datas_e_ajuda(self):
-        self.confere(DATAS, "datas", "/datas", "Datas", "/datas@rezende_avaliacoes_bot")
-        self.confere(AJUDA, "ajuda", "/ajuda", "/start", "Ajuda!")
+    def test_cada_palavra_do_horario(self):
+        esperado = Pedido("horario", (D(2027, 2, 24),), abre=8 * 60, fecha=12 * 60)
+        for escrito in ("horario", "horário", "mudar", "muda", "trocar", "troca", "mudar horario", "muda horário", "trocar o horário",
+                        "troca o horario"):
+            self.confere(esperado, f"{escrito} 24/02 das 8h às 12h", f"/{escrito} 24/02 das 8h às 12h", f"{escrito.upper()} 24/02 DAS 8H ÀS 12H",
+                         f"/{escrito.replace(' ', '@rezende_avaliacoes_bot ', 1)} 24/02 das 8h às 12h" if " " in escrito
+                         else f"/{escrito}@rezende_avaliacoes_bot 24/02 das 8h às 12h",
+                         f"{escrito} de 24/02 das 8 as 12", f"{escrito} do dia 24/02, das 08:00 até 12h", f"{escrito} quarta, 24/02, das 8h às 12h")
+        self.confere(esperado, "mudar o horário de 24/02 das 8h às 12h", "24/02 das 8h às 12h", "mudar o horário do Google no dia 24 de fevereiro das 8h às 12h")
+        self.confere(Pedido("horario", dias(D(2026, 12, 28), D(2026, 12, 30)), True, 9 * 60, 17 * 60 + 30), "/horario 28/12 a 30/12 das 9h às 17h30")
+        self.confere(Pedido("horario", (D(2027, 2, 8), D(2027, 2, 9)), False, 8 * 60, 12 * 60), "trocar 08/02 e 09/02 das 8h às 12h")
+
+    def test_datas_ajuda_e_tutorial(self):
+        for esperado, palavras in ((DATAS, ("datas",)), (AJUDA, ("ajuda", "help", "start")), (TUTORIAL, ("tutorial",))):
+            for escrito in palavras:
+                self.confere(esperado, escrito, f"/{escrito}", escrito.capitalize(), f"/{escrito.upper()}", f"{escrito}!", f" /{escrito} ",
+                             f"/{escrito}@rezende_avaliacoes_bot")
+
+    def test_todo_comando_que_o_bot_ensina_vale(self):
+        """Roberto copia o exemplo: cada um tem de ser entendido e dizer o que a frase promete."""
+        acoes = {"fechar": ("fechar", "fechar_as"), "horario": ("horario",), "abrir": ("abrir",)}
+        for texto in (textos.AJUDA, textos.TUTORIAL):
+            exemplos = re.findall(r"/([a-z]+)((?: (?:\d\d/\d\d|\d+h|das|às|a(?= \d)|e(?= \d)))*)", texto)
+            self.assertEqual({comando for comando, _ in exemplos} - {"tutorial"}, {"fechar", "horario", "abrir", "datas"})
+            for comando, resto in exemplos:
+                with self.subTest(exemplo=comando + resto):
+                    pedido = entender(f"/{comando}{resto}", HOJE)
+                    self.assertTrue(pedido == comando if comando in ("datas", "tutorial") else pedido.acao in acoes[comando])
+        self.assertEqual(textos.AJUDA.count("/fechar "), 4)
 
     def test_cada_jeito_de_escrever_a_data(self):
         for texto, esperada in (("1º de maio", D(2027, 5, 1)), ("1° de maio", D(2027, 5, 1)), ("1o de maio", D(2027, 5, 1)),
@@ -130,24 +158,34 @@ class Recusado(unittest.TestCase):
             ("fechar 26/12 - 30", '"30"'), ("fechar 31/12 12", '"12"'), ("31/12 8 às 12", '"8"'), ("31/12 de 8 às 12", '"8"'),
             ("31/12 das 8 a 12", '"12"'), ("31/12 das 8-12", '"12"'), ("fechar 31/12 às 12 30", '"30"'), ("fechar 31/12 às 12.30", '"12.30"'),
             ("fechar 31/12 às 1230", '"1230"'), ("31/12 das 8 às 12 e das 14 às 18 horas", '"horas"'),
+            # As palavras do horário também não: nem com "não", nem com pedaço que o programa não conhece.
+            ("não mudar 24/02 das 8h às 12h", '"não"'), ("não trocar o horário de 24/02 das 8h às 12h", '"não"'),
+            ("nao horario 24/02 das 8h às 12h", '"nao"'), ("horario 24/02 das 8h às 12h depois do almoço", '"depois" e "almoço"'),
+            ("mudar 24/02 para 8h às 12h", '"para"'), ("horarios 24/02 das 8h às 12h", '"horarios"'), ("mudou 24/02 das 8h às 12h", '"mudou"'),
+            ("trocou 24/02 das 8h às 12h", '"trocou"'), ("mude 24/02 das 8h às 12h", '"mude"'), ("horario 24 das 8h às 12h", '"24"'),
+            ("horario 24/02 8 às 12", '"8"'), ("mudar o horário da clínica 24/02 das 8h às 12h", '"da" e "clínica"'),
+            ("horario normal 24/02", '"normal"'), ("não fechar", '"não"'), ("fechar tudo", '"tudo"'), ("me ajuda", '"me"'),
         ):
             with self.subTest(texto=texto):
                 erro = self.recusa(texto)
                 self.assertTrue(erro.com_exemplos)
                 self.assertIn(palavra if palavra != '"12.30"' else '"30"', str(erro))
-        for texto in ("fechar 26/12 até 30", "fechar 31/12 até 12", "31/12 às 12", "fecha às 12", "das 8 às 12", "abre 31/12 às 8", "fecha",
-                      "reabre", "fecha 31/12 abre 02/02", "31/12 das 8 às 12 às 14", "31/12 das 8 às 12 e das 14 às 18", "fecha 31/12 às 12 e 02/02"):
+        for texto in ("fechar 26/12 até 30", "fechar 31/12 até 12", "31/12 às 12", "das 8 às 12", "abre 31/12 às 8", "fecha 31/12 abre 02/02", "31/12 das 8 às 12 às 14", "31/12 das 8 às 12 e das 14 às 18", "fecha 31/12 às 12 e 02/02",
+                      "fechar horario 24/02 das 8h às 12h", "horario fechar 24/02 às 12h", "horario mudar 24/02 das 8h às 12h",
+                      "mudar trocar 24/02 das 8h às 12h", "mudar horario horario 24/02 das 8h às 12h", "24/02 horario das 8h às 12h",
+                      "horario 24/02 das 8h", "horario 24/02 até 12h", "horario 24/02 das 8h às 12h e das 14h às 18h", "horario datas",
+                      "fechar 02/02 horario", "tutorial fechar", "help 02/02"):
             with self.subTest(texto=texto):
                 self.assertEqual(str(self.recusa(texto)), "Não entendi o pedido e não fiz nada.")
         self.assertIn("não sei se é para fechar ou para atender das 8h às 12h", str(self.recusa("fecha 31/12 das 8 às 12")))
-        self.assertIn('"abrir" só tira a marcação', str(self.recusa("reabre 31/12 das 8 às 12")))
+        self.assertIn("/abrir só tira a marcação", str(self.recusa("reabre 31/12 das 8 às 12")))
         self.assertEqual(str(self.recusa("fecha 31/12 às 25")), "A hora 25 não existe. Escreva de novo.")
         self.assertEqual(str(self.recusa("31/12 das 12 às 8")), "A hora final, 8h, tem de ser depois da inicial, 12h. Escreva de novo.")
 
     def test_palavras_conhecidas_que_nao_formam_um_pedido(self):
-        for texto in ("fechar", "02/02", "abrir", "", "   ", "fechar 02/02 a", "fechar a 02/02", "fechar 02/02 03/02", "fechar quarta",
+        for texto in ("02/02", "", "   ", "fechar 02/02 a", "fechar a 02/02", "fechar 02/02 03/02", "fechar quarta",
                       "fechar fechar 02/02", "abrir 02/02 às 12h", "31/12 às 12h", "31/12 das 8h", "31/12 até 12h", "fechar 31/12 até 12h",
-                      "fechar 31/12 12h", "das 8h às 12h", "fechar às 12h", "datas 02/02", "ajuda fechar", "fechar 24/12 e 26/12 a 02/01",
+                      "fechar 31/12 12h", "das 8h às 12h", "abrir às 12h", "fechar das 8h às 12h", "datas 02/02", "ajuda fechar", "fechar 24/12 e 26/12 a 02/01",
                       "fechar 26/12 a 02/01 e 05/01", "fechar 02/02 datas", "31/12 das 8h às 12h às 14h", ",", "-", "fechar 02/02 e",
                       "31/12 das 8h às 12h e das 14h às 18h"):
             with self.subTest(texto=texto):
@@ -156,11 +194,47 @@ class Recusado(unittest.TestCase):
                 self.assertEqual(str(erro), "Não entendi o pedido e não fiz nada.")
 
     def test_fechar_das_tanto_as_tanto_tem_dois_sentidos(self):
-        como = "Para atender só nesse horário, escreva a data e as horas, assim: 31/12 das 8h às 12h"
+        como = "Para atender só nesse horário, escreva: /horario 31/12 das 8h às 12h"
         self.assertEqual(str(self.recusa("fechar 31/12 das 8h às 12h")),
                          f"Não fiz nada: não sei se é para fechar ou para atender das 8h às 12h. {como}")
         self.assertEqual(str(self.recusa("abrir 31/12 das 8h às 12h")),
-                         f'Não fiz nada: "abrir" só tira a marcação e volta o horário normal. {como}')
+                         f"Não fiz nada: /abrir só tira a marcação e volta o horário normal. {como}")
+        for datas in ("28/12 a 30/12", "08/02 e 09/02", "28/12, 30/12 e 04/01"):
+            self.assertTrue(str(self.recusa(f"fechar {datas} das 8h às 12h")).endswith(f"escreva: /horario {datas} das 8h às 12h"))
+        # Daqui a um ano exato, a data sem o ano seria a de hoje.
+        self.assertTrue(str(self.recusa("fechar 24/12/2027 das 8h às 12h")).endswith("escreva: /horario 24/12/2027 das 8h às 12h"))
+
+    def test_comando_sem_data_recebe_so_o_que_falta(self):
+        horas = "Faltam a data e as horas. Escreva assim: /horario 24/02 das 8h às 12h"
+        for escritos, resposta in (
+            (("fechar", "/fechar", "/fechar@rezende_avaliacoes_bot", "Fecha", "feche!", "fechar o dia"), "Falta a data. Escreva assim: /fechar 02/02"),
+            (("abrir", "/abrir", "/abrir@rezende_avaliacoes_bot", "abre", "abra", "reabrir", "/reabre", "reabra"),
+             "Falta a data. Escreva assim: /abrir 02/02"),
+            (("horario", "/horario", "/horário", "/horario@rezende_avaliacoes_bot", "mudar", "/muda", "Trocar", "troca", "mudar o horário",
+              "/trocar horario", "horario às 12h"), horas),
+            (("horario das 8h às 13h", "mudar o horário das 8 às 13"), "Falta a data. Escreva assim: /horario 24/02 das 8h às 13h"),
+            (("fechar às 13h", "fecha as 13"), "Falta a data. Escreva assim: /fechar 02/02 às 13h"),
+        ):
+            for texto in escritos:
+                with self.subTest(texto=texto):
+                    erro = self.recusa(texto)
+                    self.assertEqual((str(erro), erro.com_exemplos), (resposta, False))
+            self.assertIsInstance(entender(resposta.split("assim: ")[1], HOJE), Pedido)
+
+    def test_horario_exige_a_faixa(self):
+        inicio = "Não fiz nada: falta a hora de abrir ou a de fechar. Escreva de um destes dois jeitos:\n"
+        for texto in ("horario 24/02 às 12h", "/horario 24/02 às 12", "mudar 24/02 às 12h", "trocar o horário de 24/02 às 12h"):
+            with self.subTest(texto=texto):
+                erro = self.recusa(texto)
+                self.assertEqual(str(erro), inicio + "/horario 24/02 das 8h às 12h abre às 8h e fecha às 12h.\n"
+                                                     "/fechar 24/02 às 12h abre no horário normal e fecha às 12h.")
+                self.assertFalse(erro.com_exemplos)
+        # Uma hora de manhã cedo parece a de abrir: o exemplo nunca termina antes de começar.
+        self.assertIn("\n/horario 08/02 e 09/02 das 7h30 às 12h abre às 7h30 e", str(self.recusa("horario 08/02 e 09/02 às 7h30")))
+        for texto, datas in (("horario 24/02", "24/02"), ("mudar o horário de quarta, 24/02", "24/02"), ("troca 28/12 a 30/12", "28/12 a 30/12")):
+            self.assertEqual(str(self.recusa(texto)), f"Faltam as horas. Escreva assim: /horario {datas} das 8h às 12h")
+        self.assertEqual(str(self.recusa("horario 24/02 das 12h às 8h")), "A hora final, 8h, tem de ser depois da inicial, 12h. Escreva de novo.")
+        self.assertIn("e você escreveu quinta", str(self.recusa("horario quinta, 24/02, das 8h às 12h")))
 
     def test_dia_da_semana_errado(self):
         for texto in ("fechar quarta, 02/02", "fechar 02/02 quarta-feira", "fechar 08/02, quarta 02/02", "fechar 30/01 a quarta, 02/02"):
@@ -202,7 +276,8 @@ class Recusado(unittest.TestCase):
 
     def test_nenhum_texto_estranho_derruba_o_leitor(self):
         """Tudo o que se escreve com as palavras conhecidas vira pedido, comando ou recusa."""
-        pecas = ["fechar", "abrir", "02/02", "26/12", "a", "e", ",", "das", "às", "8h", "12h", "terça", "hoje", "datas", "de", "12", "reabre"]
+        pecas = ["fechar", "abrir", "02/02", "26/12", "a", "e", ",", "das", "às", "8h", "12h", "terça", "hoje", "datas", "de", "12", "reabre",
+                 "horario", "mudar", "tutorial"]
         for a in pecas:
             for b in pecas:
                 for c in pecas:

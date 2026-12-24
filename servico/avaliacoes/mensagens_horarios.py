@@ -19,22 +19,50 @@ LISTA_CURTA = 7
 
 AJUDA = """Mande o pedido assim:
 
-fechar 02/02
-fechar 26/12 a 02/01
-fechar 08/02 e 09/02
-31/12 das 8h às 12h
-fechar 31/12 às 12h
-abrir 02/02
-datas
+/fechar 02/02
+/fechar 26/12 a 02/01
+/fechar 08/02 e 09/02
+/fechar 31/12 às 12h
+/horario 31/12 das 8h às 12h
+/abrir 02/02
+/datas
 
-"abrir" tira a marcação e volta o horário normal. "datas" mostra o que está marcado no Google.
-Nada muda antes de você confirmar no botão."""
+Nada muda antes de você confirmar no botão. Para ver cada um explicado, mande /tutorial."""
+
+TUTORIAL = """Como mudar o horário no Google
+
+Eu mudo o horário de uma data nos dois perfis do Google: o do Dr. Roberto e o da clínica. O horário normal da semana eu não mudo.
+
+1. Fechar um dia
+/fechar 02/02
+Eu respondo com o dia da semana e com o que o Google mostra hoje. Confira e toque no botão: nos dois perfis ou só em um. Sem o toque, nada muda.
+
+2. Fechar vários dias
+/fechar 26/12 a 02/01 fecha o período inteiro.
+/fechar 08/02 e 09/02 fecha só esses dias.
+
+3. Mudar o horário de um dia
+/horario 24/02 das 8h às 12h abre às 8h e fecha às 12h.
+/fechar 24/02 às 12h abre no horário normal e fecha às 12h.
+
+4. Voltar ao horário normal
+/abrir 02/02 tira a marcação do dia.
+
+5. Ver o que está marcado
+/datas mostra as datas dos dois perfis.
+
+Errou? Toque em Desfazer, na mensagem do resultado. Vale por 7 dias.
+Antes de cada feriado eu aviso, se a data ainda não estiver marcada.
+No site do Dr. Roberto, o aviso aparece sozinho 15 dias antes."""
+
+# O que aparece ao digitar a barra. Não cresce sem Roberto pedir.
+MENU = (("ajuda", "Exemplos de pedido"), ("tutorial", "Cada comando explicado"), ("datas", "Datas marcadas no Google"))
 
 VENCEU = "Este pedido venceu. Escreva de novo."
-MUDOU_DEPOIS = "Essa data mudou depois. Escreva datas para ver como está."
-AINDA_NAO_MOSTRA = "o Google aceitou, mas ainda não mostra a mudança. Escreva datas daqui a alguns minutos."
+MUDOU_DEPOIS = "Essa data mudou depois. Escreva /datas para ver como está."
+AINDA_NAO_MOSTRA = "o Google aceitou, mas ainda não mostra a mudança. Escreva /datas daqui a alguns minutos."
 EM_ANALISE = "O Google ainda está analisando a mudança."
-OUTRAS_MUDARAM = "Atenção: outra data marcada também mudou no Google. Escreva datas para conferir."
+OUTRAS_MUDARAM = "Atenção: outra data marcada também mudou no Google. Escreva /datas para conferir."
 LEMBRETE_TROCADO = "Esta mensagem não vale mais. O lembrete está em outra, mais abaixo."
 NAO_LI = "Não consegui ler os horários no Google."
 
@@ -177,7 +205,7 @@ def lembrete(dia: date, nomes: dict[str, str], lidos: dict[str, Horarios]) -> tu
     return "\n".join([
         f"{maiuscula(extenso(dia))}, é {feriados.nome(dia)}. O Google mostra aberto:",
         *(f"{nome}: {no_dia(lidos[chave], dia)}" for chave, nome in nomes.items()),
-        f"Para encurtar o horário, escreva: {dia:%d/%m} das 8h às 12h",
+        f"Para encurtar o horário, escreva: /horario {dia:%d/%m} das 8h às 12h",
     ]), escolhas(nomes, VAMOS_ABRIR)
 
 
@@ -242,7 +270,7 @@ def botoes_do_resultado(linha: Linha, mudancas: list[Mudanca]) -> list[Botao]:
 
 def datas(nomes: dict[str, str], lidos: dict[str, Horarios], falhas: dict[str, str], hoje: date) -> str:
     if not lidos:
-        return f"{nao_li(falhas)}\nEscreva datas de novo daqui a alguns minutos."
+        return f"{nao_li(falhas)}\nEscreva /datas de novo daqui a alguns minutos."
     linhas = ["Datas marcadas no Google, de hoje em diante:"]
     for chave, nome in nomes.items():
         linhas += ["", f"{nome}:"]
@@ -284,7 +312,7 @@ def recusa(recusado: pedidos.Recusa) -> str:
 
 
 def erro_no_programa(motivo: str) -> str:
-    return f"Deu erro no programa dos horários: {motivo}.\nEscreva datas para ver como está no Google."
+    return f"Deu erro no programa dos horários: {motivo}.\nEscreva /datas para ver como está no Google."
 
 
 def _sem_repetir(motivos: Iterable[str]) -> list[str]:

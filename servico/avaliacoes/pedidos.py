@@ -14,6 +14,8 @@ ABRIR = "abrir"  # tira a marcação
 
 DATAS = "datas"
 AJUDA = "ajuda"
+TUTORIAL = "tutorial"
+COMANDOS = {"datas": DATAS, "ajuda": AJUDA, "help": AJUDA, "start": AJUDA, "tutorial": TUTORIAL}
 
 SEMANA = ("segunda", "terça", "quarta", "quinta", "sexta", "sábado", "domingo")
 MESES = ("janeiro", "fevereiro", "marco", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro",
@@ -43,7 +45,9 @@ def sem_acento(texto: str) -> str:
 
 
 # Quem escreve depressa troca a forma do verbo.
-VERBOS = {FECHAR: ("fechar", "fecha", "feche"), ABRIR: ("abrir", "abre", "abra", "reabrir", "reabre", "reabra")}
+TROCAR = ("mudar", "muda", "trocar", "troca")  # sozinhos ou antes de "horário"
+VERBOS = {FECHAR: ("fechar", "fecha", "feche"), ABRIR: ("abrir", "abre", "abra", "reabrir", "reabre", "reabra"),
+          HORARIO: ("horario", *TROCAR)}
 _VERBO_DE = {escrito: verbo for verbo, formas in VERBOS.items() for escrito in formas}
 
 _SEMANA = "|".join(sem_acento(dia) for dia in SEMANA)
@@ -55,7 +59,7 @@ _PALAVRAS = re.compile("|".join(f"(?P<{tipo}>{padrao})" for tipo, padrao in (
     ("semana", rf"(?:{_SEMANA})(?: ?- ?feira| feira)?(?![\w/:])"),
     ("relativa", r"(?:hoje|amanha)(?![\w/:])"),
     ("verbo", rf"(?:{'|'.join(_VERBO_DE)})(?![\w/:])"),
-    ("comando", r"(?:datas|ajuda|start)(?![\w/:])"),
+    ("comando", rf"(?:{'|'.join(COMANDOS)})(?![\w/:])"),
     ("ate", r"(?:ate|ao?)(?![\w/:])|-"),
     ("as", r"as(?![\w/:])"),
     ("das", r"das(?![\w/:])"),
@@ -75,7 +79,7 @@ class _Palavra:
 
 
 def entender(texto: str, hoje: date) -> Pedido | str:
-    """O pedido, ou DATAS, ou AJUDA. Levanta Recusa com o motivo."""
+    """O pedido, ou DATAS, AJUDA ou TUTORIAL. Levanta Recusa com o motivo."""
     palavras = _separar(texto)
     estranhas = {p.texto for p in palavras if p.tipo == "desconhecida"}
     if estranhas:
@@ -84,7 +88,7 @@ def entender(texto: str, hoje: date) -> Pedido | str:
         lista = " e ".join(f'"{e[:40]}"' for e in (escritas or sorted(estranhas))[:3])
         raise Recusa(f"Não entendi {lista} e não fiz nada.", com_exemplos=True)
     if [p.tipo for p in palavras] == ["comando"]:
-        return DATAS if palavras[0].texto == "datas" else AJUDA
+        return COMANDOS[palavras[0].texto]
     return _Leitor(palavras, hoje).pedido()
 
 
@@ -108,27 +112,64 @@ class _Leitor:
         self.palavras, self.hoje, self.posicao = palavras, hoje, 0
 
     def pedido(self) -> Pedido:
-        verbo = self._pegar("verbo")
+        verbo = self._verbo()
+        if verbo and not self._ve("data") and not self._ve("semana"):
+            raise self._falta_a_data(verbo)
         datas, periodo = self._datas()
         abre, fecha = self._horas()
         if self.posicao < len(self.palavras):
             raise self._nao_entendi()
-        verbo = _VERBO_DE[verbo.texto] if verbo else None
-        if abre is not None and verbo:
+        if abre is not None and verbo in (FECHAR, ABRIR):
             faixa = f"das {hora(abre)} às {hora(fecha)}"
             motivo = (f"não sei se é para fechar ou para atender {faixa}" if verbo == FECHAR
-                      else '"abrir" só tira a marcação e volta o horário normal')
-            raise Recusa(f"Não fiz nada: {motivo}. Para atender só nesse horário, escreva a data e as horas, "
-                         f"assim: {datas[0]:%d/%m} {faixa}")
+                      else "/abrir só tira a marcação e volta o horário normal")
+            raise Recusa(f"Não fiz nada: {motivo}. Para atender só nesse horário, escreva: "
+                         f"/horario {self._escritas(datas, periodo)} {faixa}")
         if abre is not None:
-            if fecha <= abre:
-                raise Recusa(f"A hora final, {hora(fecha)}, tem de ser depois da inicial, {hora(abre)}. Escreva de novo.")
             return Pedido(HORARIO, datas, periodo, abre, fecha)
+        if verbo == HORARIO:
+            raise self._falta_a_faixa(self._escritas(datas, periodo), fecha)
         if verbo == FECHAR:
             return Pedido(FECHAR, datas, periodo) if fecha is None else Pedido(FECHAR_AS, datas, periodo, None, fecha)
         if verbo == ABRIR and fecha is None:
             return Pedido(ABRIR, datas, periodo)
         raise self._nao_entendi()
+
+    def _verbo(self) -> str | None:
+        palavra = self._pegar("verbo")
+        if palavra and palavra.texto in TROCAR and self._ve("verbo") and self.palavras[self.posicao].texto == "horario":
+            self._pegar("verbo")  # "mudar o horário"
+        return _VERBO_DE[palavra.texto] if palavra else None
+
+    # ---------- O que falta no pedido ----------
+
+    def _falta_a_data(self, verbo: str) -> Recusa:
+        """O Telegram faz de /fechar um link, e o toque nele manda a palavra sozinha."""
+        abre, fecha = self._horas()
+        if self.posicao < len(self.palavras) or (verbo == FECHAR and abre is not None) or (verbo == ABRIR and fecha is not None):
+            return self._nao_entendi()
+        if verbo != HORARIO:
+            return Recusa(f"Falta a data. Escreva assim: /{verbo} 02/02" + (f" às {hora(fecha)}" if fecha is not None else ""))
+        if abre is None:
+            return Recusa("Faltam a data e as horas. Escreva assim: /horario 24/02 das 8h às 12h")
+        return Recusa(f"Falta a data. Escreva assim: /horario 24/02 das {hora(abre)} às {hora(fecha)}")
+
+    @staticmethod
+    def _falta_a_faixa(datas: str, fecha: int | None) -> Recusa:
+        """Com uma hora só, /horario não sabe se ela é a de abrir ou a de fechar."""
+        if fecha is None:
+            return Recusa(f"Faltam as horas. Escreva assim: /horario {datas} das 8h às 12h")
+        de, ate = (8 * 60, fecha) if fecha > 8 * 60 else (fecha, 12 * 60)
+        return Recusa("Não fiz nada: falta a hora de abrir ou a de fechar. Escreva de um destes dois jeitos:\n"
+                      f"/horario {datas} das {hora(de)} às {hora(ate)} abre às {hora(de)} e fecha às {hora(ate)}.\n"
+                      f"/fechar {datas} às {hora(fecha)} abre no horário normal e fecha às {hora(fecha)}.")
+
+    def _escritas(self, datas: tuple[date, ...], periodo: bool) -> str:
+        """As datas como Roberto as escreve. Só a que cai daqui a um ano exato precisa do ano: sem ele, seria hoje."""
+        escritas = [f"{dia:%d/%m/%Y}" if dia == _um_ano_depois(self.hoje) else f"{dia:%d/%m}" for dia in datas]
+        if periodo:
+            return f"{escritas[0]} a {escritas[-1]}"
+        return ", ".join(escritas[:-1]) + " e " + escritas[-1] if len(escritas) > 1 else escritas[0]
 
     # ---------- Datas ----------
 
@@ -221,7 +262,10 @@ class _Leitor:
             abre = self._hora()
             if not (self._pegar("as") or self._pegar("ate")) or not self._ve("hora"):
                 raise self._nao_entendi()
-            return abre, self._hora()
+            fecha = self._hora()
+            if fecha <= abre:
+                raise Recusa(f"A hora final, {hora(fecha)}, tem de ser depois da inicial, {hora(abre)}. Escreva de novo.")
+            return abre, fecha
         return None, None
 
     def _hora(self) -> int:
