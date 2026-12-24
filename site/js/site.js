@@ -23,7 +23,7 @@
   /* ---------- Menu do celular ---------- */
   var abre = um('.abre-menu');
   var menu = um('#menu');
-  if (!menu) return; /* privacidade.html só tem o tema: o resto é da página principal */
+  if (!menu) return; /* a política de privacidade só tem o tema: o resto é da página principal */
   function mostrarMenu(aberto) {
     abre.setAttribute('aria-expanded', String(aberto));
     menu.classList.toggle('aberto', aberto);
@@ -59,7 +59,7 @@
   var MAXIMO = 6;
   var VALIDADE = 30 * 24 * 60 * 60 * 1000; /* prazo do Google: 30 dias */
   var lista = um('[data-avaliacoes]');
-  var cartoes = um('[data-cartoes]');
+  var cartoes = um('[data-cartoes]'); /* a página em inglês não tem cartões: só a média e o total */
   var idioma = raiz.lang;
 
   function lerData(texto) {
@@ -107,19 +107,24 @@
     });
   }
 
+  function mostrarNota(dados) {
+    um('[data-media]').textContent = dados.media.toLocaleString(idioma, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+    um('[data-total]').textContent = dados.total.toLocaleString(idioma);
+    um('[data-nota-geral]').hidden = false;
+  }
+
   function mostrarAvaliacoes(dados) {
     var idade = Date.now() - Date.parse(dados.gerado_em);
     if (!(idade <= VALIDADE)) return;
     if (typeof dados.media !== 'number' || typeof dados.total !== 'number') return;
+    if (!cartoes) { mostrarNota(dados); return; }
     var boas = dados.avaliacoes.filter(serve).sort(function (a, b) {
       return lerData(b.data) - lerData(a.data);
     }).slice(0, MAXIMO);
     if (!boas.length) return;
 
     boas.map(montar).forEach(function (c) { cartoes.appendChild(c); });
-    um('[data-media]').textContent = dados.media.toLocaleString(idioma, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-    um('[data-total]').textContent = dados.total.toLocaleString(idioma);
-    um('[data-nota-geral]').hidden = false;
+    mostrarNota(dados);
     lista.hidden = false;
 
     var mais = um('[data-mostrar-mais]');
