@@ -7,6 +7,7 @@ Código do site robertodermatologista.com.br. São arquivos prontos, em HTML, CS
 - `site/`: tudo o que é público, e só isto é publicado.
   - `index.html`: a página, com todos os textos.
   - `privacidade.html`: a política de privacidade. Se mudar o que o site ou o programa das avaliações guardam, mude o texto dela junto.
+  - `en/index.html` e `en/privacy.html`: as mesmas duas páginas em inglês, com o mesmo CSS, script e fotos. Mudança no texto de uma língua entra na outra na mesma versão. Em inglês, a seção de avaliações mostra só a média, o total e os botões.
   - `css/site.css`: cores, letra e composição. As cores ficam no começo do arquivo.
   - `js/site.js`: menu do celular, tema claro e escuro, avaliações e mapa.
   - `fontes/`: a fonte Literata, de licença aberta (SIL OFL), com o texto da licença.
@@ -26,8 +27,8 @@ Depois, abra http://127.0.0.1:8000 no navegador. Para encerrar, Ctrl+C. Assim, a
 
 ## Versão no rodapé
 
-A última linha do rodapé diz qual versão está no ar. Todo envio que muda `site/` sobe o número e põe a data do dia, iguais no `index.html` e no `privacidade.html`; envio que só muda o resto não mexe nela.
-Antes de cada `git push`, o gancho `.githooks/pre-push` roda o `ferramentas/confere_versao.py`, que compara `site/` com a `origin/main` e recusa o envio se a linha estiver errada.
+A última linha do rodapé diz qual versão está no ar. Todo envio que muda `site/` sobe o número e põe a data do dia, iguais nas quatro páginas: "Versão 2.0, de 26/12/2026" em português e "Version 2.0, December 26, 2026" em inglês. Envio que só muda o resto não mexe nela.
+Antes de cada `git push`, o gancho `.githooks/pre-push` roda o `ferramentas/confere_versao.py`, que compara `site/` com a `origin/main` e recusa o envio se a linha estiver errada. No envio à `main`, a data pode ser de outro dia se o commit já está na `origin/redesenho`. Se uma página em português mudou e a par em inglês não, ele só avisa.
 O gancho se liga uma vez em cada cópia do repositório, na raiz da pasta: `git config core.hooksPath .githooks`
 
 ## Avaliações
