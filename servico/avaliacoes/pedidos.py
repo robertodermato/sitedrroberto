@@ -42,6 +42,10 @@ def sem_acento(texto: str) -> str:
     return "".join(c for c in unicodedata.normalize("NFKD", texto.lower()) if not unicodedata.combining(c))
 
 
+# Quem escreve depressa troca a forma do verbo.
+VERBOS = {FECHAR: ("fechar", "fecha", "feche"), ABRIR: ("abrir", "abre", "abra", "reabrir", "reabre", "reabra")}
+_VERBO_DE = {escrito: verbo for verbo, formas in VERBOS.items() for escrito in formas}
+
 _SEMANA = "|".join(sem_acento(dia) for dia in SEMANA)
 # A ordem importa: o que não casar com nada cai em "desconhecida", e o pedido inteiro é recusado.
 _PALAVRAS = re.compile("|".join(f"(?P<{tipo}>{padrao})" for tipo, padrao in (
@@ -50,7 +54,7 @@ _PALAVRAS = re.compile("|".join(f"(?P<{tipo}>{padrao})" for tipo, padrao in (
     ("hora", r"(?:\d{1,2}h(?:\d{2})?|\d{1,2}:\d{2})(?![\w/:])"),
     ("semana", rf"(?:{_SEMANA})(?: ?- ?feira| feira)?(?![\w/:])"),
     ("relativa", r"(?:hoje|amanha)(?![\w/:])"),
-    ("verbo", r"(?:fechar|abrir)(?![\w/:])"),
+    ("verbo", rf"(?:{'|'.join(_VERBO_DE)})(?![\w/:])"),
     ("comando", r"(?:datas|ajuda|start)(?![\w/:])"),
     ("ate", r"(?:ate|ao?)(?![\w/:])|-"),
     ("as", r"as(?![\w/:])"),
@@ -58,6 +62,7 @@ _PALAVRAS = re.compile("|".join(f"(?P<{tipo}>{padrao})" for tipo, padrao in (
     ("e", r"e(?![\w/:])"),
     ("virgula", r","),
     ("ligacao", r"(?:dias?|os?|de|do|no|na|em|google)(?![\w/:])"),
+    ("numero", r"\d{1,2}(?![\w/:])"),  # só vale como hora, e só depois de "das", "às" ou "até"
     ("espaco", r"\s+"),
     ("desconhecida", r"[^\s,]+"),
 )))
@@ -88,8 +93,12 @@ def _separar(texto: str) -> list[_Palavra]:
     limpo = re.sub(r"^/(\w+)(?:@\w+)?", r"\1", limpo)  # /fechar e /fechar@nome_do_bot
     limpo = re.sub(r"[.!?()\"']", " ", limpo)
     limpo = re.sub(r"\s+", " ", limpo)
-    palavras = [_Palavra(achada.lastgroup, achada.group()) for achada in _PALAVRAS.finditer(limpo)]
-    return [p for p in palavras if p.tipo not in ("espaco", "ligacao")]
+    palavras = [p for p in (_Palavra(achada.lastgroup, achada.group()) for achada in _PALAVRAS.finditer(limpo)) if p.tipo != "espaco"]
+    for n, palavra in enumerate(palavras):
+        if palavra.tipo == "numero":
+            tipo = "hora" if n and palavras[n - 1].texto in ("das", "as", "ate") else "desconhecida"
+            palavras[n] = _Palavra(tipo, palavra.texto)
+    return [p for p in palavras if p.tipo != "ligacao"]
 
 
 class _Leitor:
@@ -104,10 +113,10 @@ class _Leitor:
         abre, fecha = self._horas()
         if self.posicao < len(self.palavras):
             raise self._nao_entendi()
-        verbo = verbo.texto if verbo else None
+        verbo = _VERBO_DE[verbo.texto] if verbo else None
         if abre is not None and verbo:
             faixa = f"das {hora(abre)} às {hora(fecha)}"
-            motivo = (f"não sei se é para fechar ou para atender {faixa}" if verbo == "fechar"
+            motivo = (f"não sei se é para fechar ou para atender {faixa}" if verbo == FECHAR
                       else '"abrir" só tira a marcação e volta o horário normal')
             raise Recusa(f"Não fiz nada: {motivo}. Para atender só nesse horário, escreva a data e as horas, "
                          f"assim: {datas[0]:%d/%m} {faixa}")
@@ -115,9 +124,9 @@ class _Leitor:
             if fecha <= abre:
                 raise Recusa(f"A hora final, {hora(fecha)}, tem de ser depois da inicial, {hora(abre)}. Escreva de novo.")
             return Pedido(HORARIO, datas, periodo, abre, fecha)
-        if verbo == "fechar":
+        if verbo == FECHAR:
             return Pedido(FECHAR, datas, periodo) if fecha is None else Pedido(FECHAR_AS, datas, periodo, None, fecha)
-        if verbo == "abrir" and fecha is None:
+        if verbo == ABRIR and fecha is None:
             return Pedido(ABRIR, datas, periodo)
         raise self._nao_entendi()
 
@@ -217,7 +226,7 @@ class _Leitor:
 
     def _hora(self) -> int:
         texto = self._pegar("hora").texto
-        horas, minutos = (int(n or 0) for n in re.split("[h:]", texto))
+        horas, minutos = (int(n or 0) for n in (re.split("[h:]", texto) + [""])[:2])
         if horas > 23 or minutos > 59:
             raise Recusa(f"A hora {texto} não existe. Escreva de novo.")
         return horas * 60 + minutos

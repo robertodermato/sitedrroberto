@@ -64,6 +64,18 @@ class LinhasDaTabela(ComHorarios):
             self.assertEqual(datas[D(2026, 12, 25)], "8:0-10:0")
         self.assertEqual(len(self.gravacoes()), 2)  # um PATCH por perfil, com quantos dias forem
 
+    def test_escrita_apressada_do_pedido_ao_google(self):
+        self.assertEqual(self.dizer("fecha 02/02").split("\n")[0], "Fechar terça-feira, 02/02/2027?")
+        self.assertEqual(self.gravacoes(), [])  # a tolerância não dispensa o toque
+        self.apertar(OS_DOIS)
+        self.assertEqual(self.datas(ROBERTO)[NAVEGANTES], "fechado")
+        self.assertIn("voltar ao horário normal?", self.dizer("reabre 02/02"))
+        self.apertar(SO_ROBERTO)
+        self.assertNotIn(NAVEGANTES, self.datas(ROBERTO))
+        self.assertIn("para 8h às 12h?", self.dizer("02/02 das 8 às 12"))
+        self.apertar(SO_ROBERTO)
+        self.assertEqual((self.datas(ROBERTO)[NAVEGANTES], self.datas(CLINICA)[NAVEGANTES]), ("8:0-12:0", "fechado"))
+
     def test_periodo_sem_nada_marcado_mostra_so_a_pergunta(self):
         self.assertEqual(self.dizer("fechar 08/02 a 12/02"), "Fechar de segunda-feira, 08/02/2027, a sexta-feira, 12/02/2027 (5 dias)?")
 
@@ -71,7 +83,7 @@ class LinhasDaTabela(ComHorarios):
         self.assertEqual(self.dizer("fechar 08/02 e 09/02"),
                          "Fechar segunda-feira, 08/02/2027, e terça-feira, 09/02/2027?\nHoje no Google:\n"
                          "Dr. Roberto: 08/02, 8h45 às 18h; 09/02, 8h45 às 18h\nClínica: 08/02, 8h às 18h; 09/02, 8h às 18h")
-        self.assertIn("fechado na clínica", self.apertar(SO_CLINICA))
+        self.assertIn("fechado no perfil da clínica", self.apertar(SO_CLINICA))
         self.assertEqual([self.datas(CLINICA)[D(2027, 2, d)] for d in (8, 9)], ["fechado"] * 2)
         self.assertNotIn(D(2027, 2, 8), self.datas(ROBERTO))
 
@@ -110,7 +122,7 @@ class LinhasDaTabela(ComHorarios):
         self.assertEqual(self.dizer("abrir 02/02"), "Tirar a marcação de terça-feira, 02/02/2027, e voltar ao horário normal?\n"
                                                     "Hoje no Google:\nDr. Roberto: fechado\nClínica: não tem marcação nesse dia")
         self.assertEqual(self.botoes, [SO_ROBERTO, "Cancelar"])
-        self.assertEqual(self.apertar(SO_ROBERTO), "Feito e conferido no Google: terça-feira, 02/02/2027, no horário normal no Dr. Roberto.")
+        self.assertEqual(self.apertar(SO_ROBERTO), "Feito e conferido no Google: terça-feira, 02/02/2027, no horário normal no perfil do Dr. Roberto.")
         self.assertEqual(self.no_google(ROBERTO), ONZE)
 
     def test_abrir_a_unica_data_esvazia_a_lista(self):
@@ -244,7 +256,7 @@ class Confirmacao(ComHorarios):
         self.tg.tocar(self.numero, OS_DOIS)
         self.passar()
         self.assertEqual(len(self.gravacoes()), 1)
-        self.assertIn("fechado no Dr. Roberto.", self.texto)
+        self.assertIn("fechado no perfil do Dr. Roberto.", self.texto)
         self.assertEqual(self.datas(CLINICA), {})
 
     def test_mensagem_cabe_no_telegram(self):
@@ -320,7 +332,7 @@ class Gravacao(ComHorarios):
         self.dizer("fechar 02/02")
         texto = self.apertar(SO_CLINICA)
         self.assertEqual(texto, "Fechar terça-feira, 02/02/2027: não deu certo.\n"
-                                "Não deu certo na clínica: o Google recusou a mudança do horário: o perfil não tem horário da semana.")
+                                "Não deu certo no perfil da clínica: o Google recusou a mudança do horário: o perfil não tem horário da semana.")
         self.assertEqual((self.botoes, self.gravacoes(), len(self.gravacoes(ensaio=True))), (["Tentar de novo"], [], 1))
 
     def test_atraso_do_google_ate_tres_leituras(self):
@@ -332,7 +344,7 @@ class Gravacao(ComHorarios):
                 texto = self.apertar(SO_CLINICA)
                 self.assertEqual(texto.startswith("Feito e conferido"), conferido)
                 self.assertGreaterEqual((self.relogio.agora() - inicio).total_seconds(), 5 * min(atraso, 2))
-        self.assertEqual(texto, "Quinta-feira, 04/02/2027, fechado na clínica: o Google aceitou, mas ainda não mostra a mudança. "
+        self.assertEqual(texto, "Quinta-feira, 04/02/2027, fechado no perfil da clínica: o Google aceitou, mas ainda não mostra a mudança. "
                                 "Escreva datas daqui a alguns minutos.")
         self.assertIn(D(2027, 2, 4), self.datas(CLINICA))
 
@@ -437,8 +449,8 @@ class Desfazer(ComHorarios):
         for falha in ((CLINICA, "GET"), (CLINICA, "ENSAIO"), (CLINICA, "PATCH")):
             self.google.falha_dos_horarios = {falha: ERRO_500}
             texto = self.apertar("Desfazer" if falha[1] == "GET" else "Tentar de novo")
-            self.assertIn("Desfeito e conferido no Google: terça-feira, 02/02/2027, como estava antes no Dr. Roberto.", texto)
-            self.assertIn("Não consegui desfazer na clínica: o Google recusou", texto)
+            self.assertIn("Desfeito e conferido no Google: terça-feira, 02/02/2027, como estava antes no perfil do Dr. Roberto.", texto)
+            self.assertIn("Não consegui desfazer no perfil da clínica: o Google recusou", texto)
             self.assertEqual((self.botoes, self.datas(CLINICA), self.datas(ROBERTO)), (["Tentar de novo"], {NAVEGANTES: "fechado"}, {}))
         self.google.falha_dos_horarios = {}
         self.assertEqual(self.apertar("Tentar de novo"),
@@ -448,7 +460,7 @@ class Desfazer(ComHorarios):
         self.google.atraso = 4
         self.dizer("fechar 02/02")
         self.assertIn("ainda não mostra a mudança", self.apertar(SO_CLINICA))
-        self.assertIn("Não consegui desfazer na clínica: o Google ainda não mostra a mudança.", self.apertar("Desfazer"))
+        self.assertIn("Não consegui desfazer no perfil da clínica: o Google ainda não mostra a mudança.", self.apertar("Desfazer"))
         self.google.atraso = 0
         self.assertIn("Desfeito e conferido", self.apertar("Tentar de novo"))
         self.assertEqual(self.datas(CLINICA), {})
@@ -556,7 +568,7 @@ class FalhaDoGoogle(ComHorarios):
 
     def test_um_perfil_falha_e_o_outro_nao(self):
         for ponto in ("GET", "ENSAIO", "PATCH"):
-            for quem, outro, certo, errado in ((CLINICA, ROBERTO, "no Dr. Roberto", "na clínica"), (ROBERTO, CLINICA, "na clínica", "no Dr. Roberto")):
+            for quem, outro, certo, errado in ((CLINICA, ROBERTO, "no perfil do Dr. Roberto", "no perfil da clínica"), (ROBERTO, CLINICA, "no perfil da clínica", "no perfil do Dr. Roberto")):
                 with self.subTest(ponto=ponto, falha=errado):
                     self.marcar(ROBERTO)
                     self.marcar(CLINICA)
@@ -580,8 +592,8 @@ class FalhaDoGoogle(ComHorarios):
         self.tg.tocar(horario, OS_DOIS)
         self.tg.tocar(self.linha(1).mensagens[-1], "Publicar")
         self.passar(2)
-        self.assertEqual(self.tg.mensagens[horario]["texto"], "Fechar terça-feira, 02/02/2027: não deu certo.\nNão deu certo no Dr. Roberto: "
-                                                              "o Google não respondeu.\nNão deu certo na clínica: o Google não respondeu.")
+        self.assertEqual(self.tg.mensagens[horario]["texto"], "Fechar terça-feira, 02/02/2027: não deu certo.\nNão deu certo no perfil do Dr. Roberto: "
+                                                              "o Google não respondeu.\nNão deu certo no perfil da clínica: o Google não respondeu.")
         self.assertEqual([r for r, _ in self.tg.mensagens[horario]["botoes"]], ["Tentar de novo"])
         self.assertEqual(self.no_site(), ["Exemplo 1"])
         self.assertEqual(self.tg.fila, [])  # os dois toques foram confirmados

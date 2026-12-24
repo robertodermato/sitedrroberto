@@ -85,7 +85,7 @@ O mesmo bot do Telegram fecha datas, encurta o horário e reabre, nos dois perfi
 | `datas` | mostra as datas marcadas no Google |
 | `ajuda` | mostra os exemplos |
 
-Palavra que o programa não conhece faz o pedido inteiro ser recusado. "Desfazer" vale por 7 dias. O bot também lembra os feriados de Porto Alegre, com até 10 dias de antecedência. As datas do perfil do Dr. Roberto vão para o site na chave `horarios` do `avaliacoes.json`.
+Também servem `fecha` e `feche`, `abre`, `abra`, `reabrir`, `reabre` e `reabra`, e a hora sem o `h`, como `das 8 às 12`. Palavra que o programa não conhece faz o pedido inteiro ser recusado. "Desfazer" vale por 7 dias. O bot também lembra os feriados de Porto Alegre, com até 10 dias de antecedência. As datas do perfil do Dr. Roberto vão para o site na chave `horarios` do `avaliacoes.json`.
 
 Para ver no computador o que o Google tem, sem o Telegram e sem gravar nada:
 

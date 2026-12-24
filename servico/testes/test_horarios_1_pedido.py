@@ -60,6 +60,24 @@ class Entende(unittest.TestCase):
         self.confere(Pedido("abrir", (D(2027, 2, 2),)), "abrir 02/02", "/abrir 2 de fevereiro", "Abrir terça-feira, 02/02")
         self.confere(Pedido("abrir", dias(D(2026, 12, 26), D(2027, 1, 2)), periodo=True), "abrir 26/12 a 02/01")
 
+    def test_cada_forma_do_verbo(self):
+        for escrito in ("fechar", "fecha", "feche"):
+            self.confere(Pedido("fechar", (D(2027, 2, 2),)), f"{escrito} 02/02", f"/{escrito} 02/02", f"{escrito.upper()} dia 02/02",
+                         f"{escrito} terça, 02/02")
+            self.confere(Pedido("fechar", (D(2027, 2, 8), D(2027, 2, 9))), f"{escrito} 08/02 e 09/02")
+            self.confere(Pedido("fechar_as", (D(2026, 12, 31),), fecha=12 * 60), f"{escrito} 31/12 às 12h")
+        for escrito in ("abrir", "abre", "abra", "reabrir", "reabre", "reabra"):
+            self.confere(Pedido("abrir", (D(2027, 2, 2),)), f"{escrito} 02/02", f"/{escrito} 02/02", f"{escrito.capitalize()} o dia 02/02")
+            self.confere(Pedido("abrir", dias(D(2026, 12, 26), D(2027, 1, 2)), periodo=True), f"{escrito} 26/12 a 02/01")
+
+    def test_hora_sem_o_h(self):
+        self.confere(Pedido("horario", (D(2026, 12, 31),), abre=8 * 60, fecha=12 * 60), "31/12 das 8 às 12", "31/12 das 08 as 12",
+                     "31/12 das 8 até 12", "31/12 das 8h às 12", "31/12 das 8 às 12h", "31/12 das 8h até 12", "31/12, das 8 às 12.")
+        self.confere(Pedido("horario", (D(2026, 12, 31),), abre=8 * 60 + 45, fecha=12 * 60), "31/12 das 8h45 às 12", "31/12 das 8:45 até 12")
+        self.confere(Pedido("horario", dias(D(2026, 12, 28), D(2026, 12, 30)), True, 9 * 60, 17 * 60), "28/12 a 30/12 das 9 às 17")
+        self.confere(Pedido("fechar_as", (D(2026, 12, 31),), fecha=12 * 60), "fechar 31/12 às 12", "fechar 31/12 as 12", "fecha 31/12, às 12",
+                     "feche quinta, 31/12, às 12")
+
     def test_datas_e_ajuda(self):
         self.confere(DATAS, "datas", "/datas", "Datas", "/datas@rezende_avaliacoes_bot")
         self.confere(AJUDA, "ajuda", "/ajuda", "/start", "Ajuda!")
@@ -91,15 +109,40 @@ class Recusado(unittest.TestCase):
         for texto, palavra in (
             ("fechar 31/12 depois do almoço", '"depois" e "almoço"'), ("fechar 02/02 na clínica", '"clínica"'),
             ("fechar 02/02 só no Dr. Roberto", '"só"'), ("não fechar 02/02", '"não"'), ("fechar 02/02 talvez", '"talvez"'),
-            ("fechar 02/02 e 09/02 menos 08/02", '"menos"'), ("fechar 26 a 30/12", '"26"'), ("31/12 das 8h às 12", '"12"'),
+            ("fechar 02/02 e 09/02 menos 08/02", '"menos"'), ("fechar 26 a 30/12", '"26"'), ("31/12 das 8h às 12 horas", '"horas"'),
             ("31/12 das 8.30 às 12h", '"8.30"'), ("fechar 02.02", '"02.02"'), ("fechar 02/02/202", '"02/02/202"'),
             ("fechar 02/02 às 12h45min", '"12h45min"'), ("fechar meio-dia 02/02", '"meio-dia"'), ("oi, tudo bem?", '"oi"'),
-            ("fechar 02/02 🙂", '"🙂"'), ("fechar feriado", '"feriado"'), ("reabrir 02/02", '"reabrir"'), ("fechar02/02", '"fechar02/02"'),
+            ("fechar 02/02 🙂", '"🙂"'), ("fechar feriado", '"feriado"'), ("reabertura 02/02", '"reabertura"'), ("fechar02/02", '"fechar02/02"'),
         ):
             with self.subTest(texto=texto):
                 erro = self.recusa(texto)
                 self.assertTrue(erro.com_exemplos)
                 self.assertIn(palavra if palavra not in ('"8.30"', '"02.02"') else "Não entendi", str(erro))
+
+    def test_a_tolerancia_nao_abre_excecao(self):
+        for texto, palavra in (
+            ("não fechar 02/02", '"não"'), ("não fecha 02/02", '"não"'), ("nao feche 02/02", '"nao"'), ("não abre 02/02", '"não"'),
+            ("não reabra 02/02", '"não"'), ("fecha 31/12 depois do almoço", '"depois" e "almoço"'), ("feche 31/12 depois das 12", '"depois"'),
+            ("fecha 31/12 às 12 e meia", '"meia"'), ("fecha 31/12 às 12 da tarde", '"da" e "tarde"'), ("fechado 02/02", '"fechado"'),
+            ("fecham 02/02", '"fecham"'), ("fechou 02/02", '"fechou"'), ("abrem 02/02", '"abrem"'), ("aberto 02/02", '"aberto"'),
+            # Número sem o h só é hora logo depois de "das", "às" ou "até". Solto, podia ser um dia.
+            ("fechar 31", '"31"'), ("fechar dia 31", '"31"'), ("fecha 26 e 27/12", '"26"'), ("fechar 26/12 a 30", '"30"'),
+            ("fechar 26/12 - 30", '"30"'), ("fechar 31/12 12", '"12"'), ("31/12 8 às 12", '"8"'), ("31/12 de 8 às 12", '"8"'),
+            ("31/12 das 8 a 12", '"12"'), ("31/12 das 8-12", '"12"'), ("fechar 31/12 às 12 30", '"30"'), ("fechar 31/12 às 12.30", '"12.30"'),
+            ("fechar 31/12 às 1230", '"1230"'), ("31/12 das 8 às 12 e das 14 às 18 horas", '"horas"'),
+        ):
+            with self.subTest(texto=texto):
+                erro = self.recusa(texto)
+                self.assertTrue(erro.com_exemplos)
+                self.assertIn(palavra if palavra != '"12.30"' else '"30"', str(erro))
+        for texto in ("fechar 26/12 até 30", "fechar 31/12 até 12", "31/12 às 12", "fecha às 12", "das 8 às 12", "abre 31/12 às 8", "fecha",
+                      "reabre", "fecha 31/12 abre 02/02", "31/12 das 8 às 12 às 14", "31/12 das 8 às 12 e das 14 às 18", "fecha 31/12 às 12 e 02/02"):
+            with self.subTest(texto=texto):
+                self.assertEqual(str(self.recusa(texto)), "Não entendi o pedido e não fiz nada.")
+        self.assertIn("não sei se é para fechar ou para atender das 8h às 12h", str(self.recusa("fecha 31/12 das 8 às 12")))
+        self.assertIn('"abrir" só tira a marcação', str(self.recusa("reabre 31/12 das 8 às 12")))
+        self.assertEqual(str(self.recusa("fecha 31/12 às 25")), "A hora 25 não existe. Escreva de novo.")
+        self.assertEqual(str(self.recusa("31/12 das 12 às 8")), "A hora final, 8h, tem de ser depois da inicial, 12h. Escreva de novo.")
 
     def test_palavras_conhecidas_que_nao_formam_um_pedido(self):
         for texto in ("fechar", "02/02", "abrir", "", "   ", "fechar 02/02 a", "fechar a 02/02", "fechar 02/02 03/02", "fechar quarta",
@@ -159,7 +202,7 @@ class Recusado(unittest.TestCase):
 
     def test_nenhum_texto_estranho_derruba_o_leitor(self):
         """Tudo o que se escreve com as palavras conhecidas vira pedido, comando ou recusa."""
-        pecas = ["fechar", "abrir", "02/02", "26/12", "a", "e", ",", "das", "às", "8h", "12h", "terça", "hoje", "datas", "de"]
+        pecas = ["fechar", "abrir", "02/02", "26/12", "a", "e", ",", "das", "às", "8h", "12h", "terça", "hoje", "datas", "de", "12", "reabre"]
         for a in pecas:
             for b in pecas:
                 for c in pecas:

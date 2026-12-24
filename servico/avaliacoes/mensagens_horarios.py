@@ -107,8 +107,13 @@ def marcadas(marcas: dict[date, Marca]) -> list[str]:
 
 
 def no_perfil(nome: str) -> str:
-    """no Dr. Roberto, na clínica."""
-    return f"na {nome.lower()}" if nome.endswith("a") else f"no {nome}"
+    """no perfil do Dr. Roberto, no perfil da clínica."""
+    return f"no perfil da {nome.lower()}" if nome.endswith("a") else f"no perfil do {nome}"
+
+
+def so_no(nome: str) -> str:
+    """O rótulo do botão, mais curto: Só no Dr. Roberto, Só na clínica."""
+    return f"Só na {nome.lower()}" if nome.endswith("a") else f"Só no {nome}"
 
 
 def nos_perfis(nomes: list[str]) -> str:
@@ -126,7 +131,7 @@ def caber(texto: str, limite: int) -> str:
 def escolhas(nomes: dict[str, str], ultimo: str) -> list[Botao]:
     """Um botão para cada escolha possível. nomes: só os perfis em que o pedido muda alguma coisa."""
     botoes = [(NOS_DOIS, "mudar", "")] if len(nomes) == 2 else []
-    botoes += [(f"Só {no_perfil(nome)}", "mudar", chave) for chave, nome in nomes.items()]
+    botoes += [(so_no(nome), "mudar", chave) for chave, nome in nomes.items()]
     return botoes + [(ultimo, "cancelar", "")]
 
 
