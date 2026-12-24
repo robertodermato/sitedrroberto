@@ -21,7 +21,8 @@ class Relogio:
 class Perfil:
     chave: str
     place_id: str
-    arquivo: str
+    arquivo: str | None = None  # sem ele, fica fora das avaliações e do site: só entra nos horários
+    nome: str = ""  # como aparece nas mensagens dos horários; sem ele, fica fora dos horários
 
     @property
     def link(self) -> str:

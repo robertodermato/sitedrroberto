@@ -368,7 +368,7 @@ class Item22AchaOPerfil(Caso):
 
     def test_perfis_json_nao_tem_os_numeros(self):
         perfis = json.loads(config.PERFIS.read_text(encoding="utf-8"))
-        self.assertEqual([sorted(p) for p in perfis], [["arquivo", "chave", "place_id"]] * len(perfis))
+        self.assertEqual([sorted(p) for p in perfis], [["arquivo", "chave", "nome", "place_id"], ["chave", "nome", "place_id"]])
 
     def test_os_numeros_nao_vao_para_o_banco_o_log_o_site_nem_o_telegram(self):
         self.ligar()

@@ -30,14 +30,14 @@ class Telegram:
         self._proxima = None
         self.limite = LIMITE_DO_TEXTO - tamanho(self._marca)
 
-    def enviar(self, texto: str, botoes: list[tuple[str, str]] = ()) -> int:
-        resposta = self._chamar("sendMessage", self._mensagem(texto, botoes))
+    def enviar(self, texto: str, botoes: list[tuple[str, str]] = (), um_por_linha: bool = False) -> int:
+        resposta = self._chamar("sendMessage", self._mensagem(texto, botoes, um_por_linha))
         self.relogio.dormir(1)  # o Telegram pede no máximo uma mensagem por segundo na mesma conversa
         return resposta["message_id"]
 
-    def editar(self, numero: int, texto: str, botoes: list[tuple[str, str]] = ()) -> None:
+    def editar(self, numero: int, texto: str, botoes: list[tuple[str, str]] = (), um_por_linha: bool = False) -> None:
         """Troca o texto e os botões. Mensagem que Roberto apagou, ou que já está assim, conta como feita."""
-        self._chamar("editMessageText", {"message_id": numero, **self._mensagem(texto, botoes)}, aceita_400=True)
+        self._chamar("editMessageText", {"message_id": numero, **self._mensagem(texto, botoes, um_por_linha)}, aceita_400=True)
 
     def apagar(self, numero: int) -> bool:
         """O Telegram só deixa apagar nas primeiras 48 horas."""
@@ -57,12 +57,13 @@ class Telegram:
         """Só depois disto o Telegram deixa de repetir a novidade."""
         self._proxima = novidade["update_id"] + 1
 
-    def _mensagem(self, texto: str, botoes) -> dict:
+    def _mensagem(self, texto: str, botoes, um_por_linha: bool) -> dict:
+        teclas = [{"text": t, "callback_data": d} for t, d in botoes]
         return {
             "chat_id": self.chat,
             "text": self._marca + texto,  # sem parse_mode: sinais de HTML chegam como texto
             "link_preview_options": {"is_disabled": True},
-            "reply_markup": {"inline_keyboard": [[{"text": t, "callback_data": d} for t, d in botoes]] if botoes else []},
+            "reply_markup": {"inline_keyboard": [[tecla] for tecla in teclas] if um_por_linha else [teclas] if teclas else []},
         }
 
     def _chamar(self, metodo: str, dados: dict, espera: float = 30, aceita_400: bool = False):

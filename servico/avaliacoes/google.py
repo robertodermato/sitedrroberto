@@ -2,21 +2,24 @@
 
 import base64
 import hashlib
+import json
 import re
 from collections.abc import Iterator
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import date, timedelta
 from http.client import HTTPException
 from urllib.parse import urlencode
 
 from . import rede
 from .comum import Avaliacao, Coleta, Falha, Perfil, Relogio, para_data
+from .horarios import Entrada, Horarios, Marca
 
 URL_PERMISSAO = "https://accounts.google.com/o/oauth2/v2/auth"
 URL_CHAVE = "https://oauth2.googleapis.com/token"
 URL_CONTAS = "https://mybusinessaccountmanagement.googleapis.com/v1/accounts"
 URL_LOCAIS = "https://mybusinessbusinessinformation.googleapis.com/v1/{conta}/locations"
 URL_AVALIACOES = "https://mybusiness.googleapis.com/v4/{conta}/{local}/reviews"
+URL_HORARIOS = "https://mybusinessbusinessinformation.googleapis.com/v1/{local}"
 ESCOPO = "https://www.googleapis.com/auth/business.manage"
 
 # O máximo que cada lista aceita por página.
@@ -33,13 +36,23 @@ ANONIMO = "Usuário do Google"
 TRADUZIDO = "(Translated by Google)"
 ORIGINAL = "(Original)"
 
+SEMANA = ("MONDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY")
+DIA_INTEIRO = 24 * 60
+# As recusas de horário que a documentação lista, em português. As outras vão com o nome que o Google deu.
+RECUSAS_DE_HORARIO = {
+    "SPECIAL_HOURS_SET_WITHOUT_REGULAR_HOURS": "o perfil não tem horário da semana",
+    "OVERLAPPED_SPECIAL_HOURS": "há datas repetidas na lista",
+    "INVALID_TIME_SCHEDULE": "o horário não vale",
+    "INVALID_HOURS_VALUE": "o horário não vale",
+}
+
 
 class FalhaGoogle(Falha):
     """O Google respondeu e recusou."""
 
-    def __init__(self, motivo: str, codigo: int, nome: str):
+    def __init__(self, motivo: str, codigo: int, nome: str, razao: str = ""):
         super().__init__(motivo)
-        self.codigo, self.nome = codigo, nome
+        self.codigo, self.nome, self.razao = codigo, nome, razao
 
 
 @dataclass(frozen=True)
@@ -96,6 +109,57 @@ def ler_avaliacao(crua: dict) -> Avaliacao:
 def editada_na_resposta(avaliacao: Avaliacao, crua: dict) -> bool:
     resposta = para_data(crua["reviewReply"].get("updateTime"))
     return bool(resposta) and abs(avaliacao.editada_em - resposta) <= timedelta(minutes=1)
+
+
+def ler_horarios(cru: dict) -> Horarios:
+    semana: dict[int, list] = {}
+    for periodo in (cru.get("regularHours") or {}).get("periods") or []:
+        abre, fecha = SEMANA.index(periodo["openDay"]), SEMANA.index(periodo["closeDay"])
+        faixa = _faixa(periodo, (fecha - abre) % 7)
+        semana.setdefault(abre, []).append(faixa)
+    return Horarios(
+        semana={dia: tuple(sorted(faixas)) for dia, faixas in semana.items()},
+        entradas=tuple(ler_entrada(e) for e in (cru.get("specialHours") or {}).get("specialHourPeriods") or []),
+        em_analise=bool((cru.get("metadata") or {}).get("hasPendingEdits")),
+        funcionando=(cru.get("openInfo") or {}).get("status", "OPEN") == "OPEN",
+    )
+
+
+def ler_entrada(crua: dict) -> Entrada:
+    dia = _dia(crua["startDate"])
+    if crua.get("closed"):
+        return Entrada(dia, None, crua)
+    return Entrada(dia, _faixa(crua, (_dia(crua["endDate"]) - dia).days if crua.get("endDate") else 0), crua)
+
+
+def lista_inteira(lidos: Horarios, muda: dict[date, Marca | None]) -> list[dict]:
+    """As entradas das outras datas, como vieram, e as que o pedido muda."""
+    ficam = [entrada.crua for entrada in lidos.entradas if entrada.dia not in muda]
+    return ficam + [nova for dia, marca in muda.items() for nova in novas_entradas(dia, marca)]
+
+
+def novas_entradas(dia: date, marca: Marca | None) -> list[dict]:
+    """A data como o Google a recebe. Sem marcação, a data não entra na lista."""
+    if marca is None:
+        return []
+    comeco = {"startDate": {"year": dia.year, "month": dia.month, "day": dia.day}}
+    return [comeco | {"openTime": _hora(abre), "closeTime": _hora(fecha)} for abre, fecha in marca] or [comeco | {"closed": True}]
+
+
+def _dia(crua: dict) -> date:
+    return date(crua["year"], crua["month"], crua["day"])
+
+
+def _faixa(crua: dict, dias_depois: int) -> tuple[int, int]:
+    """Abre e fecha, em minutos. A documentação manda 00:00 como {}."""
+    abre, fecha = ((crua.get(campo) or {}).get("hours", 0) * 60 + (crua.get(campo) or {}).get("minutes", 0)
+                   for campo in ("openTime", "closeTime"))
+    fecha += DIA_INTEIRO * dias_depois
+    return abre, fecha if fecha > abre else fecha + DIA_INTEIRO
+
+
+def _hora(minutos: int) -> dict:
+    return {nome: valor for nome, valor in (("hours", minutos // 60), ("minutes", minutos % 60)) if valor}
 
 
 class Google:
@@ -156,6 +220,37 @@ class Google:
         if not lidas or media is None or total is None:
             raise Falha("o Google respondeu sem nenhuma avaliação")
         return media, total, list(lidas.values())
+
+    # ---------- Horários ----------
+
+    def horarios(self, perfil: Perfil) -> Horarios:
+        dados = self._no_local(perfil, "a leitura dos horários", "GET",
+                               {"readMask": "name,regularHours,specialHours,openInfo,metadata"})
+        try:
+            return ler_horarios(dados)
+        except FORMATO_ERRADO:
+            raise Falha("o Google mandou os horários em formato desconhecido") from None
+
+    def mudar_datas(self, perfil: Perfil, entradas: list[dict], ensaio: bool) -> None:
+        """Manda a lista inteira de datas marcadas, e nenhum outro campo do perfil. No ensaio, o Google só confere."""
+        filtros = {"updateMask": "specialHours"} | ({"validateOnly": "true"} if ensaio else {})
+        self._no_local(perfil, "a mudança do horário", "PATCH", filtros, {"specialHours": {"specialHourPeriods": entradas}})
+
+    def _no_local(self, perfil: Perfil, o_que: str, metodo: str, filtros: dict, corpo: dict | None = None) -> dict:
+        cabecalhos = {"Authorization": f"Bearer {self._chave()}"}
+        _, local = self._achar(perfil, cabecalhos)
+        if corpo is not None:
+            cabecalhos["Content-Type"] = "application/json"
+        try:
+            return self._chamar(o_que, metodo, f"{URL_HORARIOS.format(local=local)}?{urlencode(filtros)}",
+                                json.dumps(corpo).encode() if corpo is not None else None, cabecalhos)
+        except FalhaGoogle as falha:
+            if falha.codigo in (403, 404):
+                self._lugares.pop(perfil.place_id, None)  # como nas avaliações: a tentativa seguinte procura de novo
+            if falha.razao:
+                detalhe = RECUSAS_DE_HORARIO.get(falha.razao, falha.razao)
+                raise FalhaGoogle(f"o Google recusou {o_que}: {detalhe}", falha.codigo, falha.nome, falha.razao) from None
+            raise
 
     # ---------- Perfil ----------
 
@@ -254,7 +349,17 @@ class Google:
         erro = dados.get("error")
         nome = erro.get("status") if isinstance(erro, dict) else erro
         nome = nome if isinstance(nome, str) and re.fullmatch(r"[A-Za-z_]{1,40}", nome) else "sem detalhe"
-        raise FalhaGoogle(f"o Google recusou {o_que} (código {codigo}, {nome})", codigo, nome)
+        raise FalhaGoogle(f"o Google recusou {o_que} (código {codigo}, {nome})", codigo, nome, _razao(erro))
+
+
+def _razao(erro) -> str:
+    """O nome da recusa, como OVERLAPPED_SPECIAL_HOURS, quando o Google o manda nos detalhes."""
+    detalhes = erro.get("details") if isinstance(erro, dict) else None
+    for detalhe in detalhes if isinstance(detalhes, list) else []:
+        razao = detalhe.get("reason") if isinstance(detalhe, dict) else None
+        if isinstance(razao, str) and re.fullmatch(r"[A-Z_]{1,60}", razao):
+            return razao
+    return ""
 
 
 def _nome(recurso: dict, tipo: str) -> str:

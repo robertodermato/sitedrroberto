@@ -1,7 +1,13 @@
 [
   {
     "chave": "roberto",
+    "nome": "Dr. Roberto",
     "place_id": "ChIJc_K1E6kjGZURsByBGtpQWkg",
     "arquivo": "avaliacoes.json"
+  },
+  {
+    "chave": "clinica",
+    "nome": "Clínica",
+    "place_id": "ChIJC76XIPN4GZURbMKC5c_Zp8M"
   }
 ]

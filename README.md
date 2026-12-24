@@ -66,8 +66,36 @@ O navegador abre na página do Google. Entre com a conta que administra o perfil
 
 Lê todas as avaliações no Google e mostra só números: média, total, quantas têm texto, quantas têm resposta e outros. Não usa o Telegram e não grava nada.
 
-O `autorizar` e o `conferir` falam sempre com o Google de verdade, mesmo com `MODO=simulado`.
+### Horários no Google
+
+O mesmo bot do Telegram fecha datas, encurta o horário e reabre, nos dois perfis. Roberto escreve o pedido, o bot mostra o que o Google tem hoje e só grava depois do toque no botão.
+
+| Mensagem | O que faz |
+|---|---|
+| `fechar 02/02` | fecha o dia |
+| `fechar 26/12 a 02/01` | fecha todos os dias do período |
+| `fechar 08/02 e 09/02` | fecha as datas da lista |
+| `31/12 das 8h às 12h` | troca o horário do dia |
+| `fechar 31/12 às 12h` | abre no horário normal e fecha às 12h |
+| `abrir 02/02` | tira a marcação |
+| `datas` | mostra as datas marcadas no Google |
+| `ajuda` | mostra os exemplos |
+
+Palavra que o programa não conhece faz o pedido inteiro ser recusado. "Desfazer" vale por 7 dias. O bot também lembra os feriados de Porto Alegre, com até 10 dias de antecedência. As datas do perfil do Dr. Roberto vão para o site na chave `horarios` do `avaliacoes.json`.
+
+Para ver no computador o que o Google tem, sem o Telegram e sem gravar nada:
+
+```powershell
+.venv\Scripts\python -m avaliacoes horarios
+.venv\Scripts\python -m avaliacoes horarios --ensaio "fechar 02/02"
+```
+
+Com `--ensaio`, o comando mostra a mensagem que o bot mandaria e pede ao Google que só confira o pedido. O perfil não muda.
+
+O `autorizar`, o `conferir` e o `horarios` falam sempre com o Google de verdade, mesmo com `MODO=simulado`.
 
 ### Perfis
 
 A lista fica em `servico/perfis.json`. O programa acha cada perfil pelo `place_id`, entre os que a conta autorizada administra. Os números da conta e do local não são escritos em lugar nenhum.
+
+O `nome` é como o perfil aparece nas mensagens dos horários. Perfil sem `arquivo` fica fora das avaliações e do site: dele, só os horários.

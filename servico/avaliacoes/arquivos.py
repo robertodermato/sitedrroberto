@@ -25,11 +25,14 @@ def ler(caminho: Path) -> str | None:
 
 
 def data_do_site(caminho: Path) -> datetime | None:
-    """O gerado_em do arquivo do site. None se o arquivo não existe; a data mais antiga se ele não serve."""
+    """O gerado_em do arquivo do site. None sem arquivo ou só com os horários; a data mais antiga se ele não serve."""
     texto = ler(caminho)
     if texto is None:
         return None
     try:
-        return para_data(json.loads(texto)["gerado_em"])
+        dados = json.loads(texto)
+        if "horarios" in dados and "gerado_em" not in dados:
+            return None
+        return para_data(dados["gerado_em"])
     except (ValueError, KeyError, TypeError):
         return para_data("1970-01-01T00:00:00Z")

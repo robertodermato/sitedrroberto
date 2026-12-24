@@ -5,7 +5,9 @@ import sqlite3
 from datetime import datetime, timedelta, tzinfo
 from pathlib import Path
 
-from . import arquivos, mensagens
+from . import arquivos, horarios, mensagens
+from .agenda import PREFIXO as DOS_HORARIOS
+from .agenda import Agenda
 from .banco import Banco, Linha
 from .comum import Avaliacao, Coleta, Falha, Perfil, Relogio, para_data, para_texto, resumo
 from .registro import registro
@@ -43,7 +45,11 @@ class Servico:
         self.google, self.telegram, self.banco = google, telegram, banco
         self.dados, self.saida, self.relogio, self.fuso = dados, saida, relogio, fuso
         # O simulado tem as próprias linhas no banco: assim, a primeira rodada de verdade continua sendo a primeira.
-        self.perfis = {("simulado-" if simulado else "") + p.chave: p for p in perfis}
+        todos = {("simulado-" if simulado else "") + p.chave: p for p in perfis}
+        # Perfil sem arquivo não tem avaliação aqui: só os horários.
+        self.perfis = {chave: p for chave, p in todos.items() if p.arquivo}
+        self.agenda = Agenda(todos, google, telegram, banco, dados, relogio, fuso, simulado, self._horarios_lidos)
+        self.horarios: dict[str, list[dict]] = {}  # o que vai para o site, da última leitura
         self.coletas: dict[str, Coleta] = {}
         self.proxima_coleta = relogio.agora()
         self.falta_sinal = False
@@ -62,6 +68,7 @@ class Servico:
                 self._rodada()
             self._apagar_vencidas()
             self._acertar_telegram()
+            self.agenda.volta()
             self._ouvir()
             if self.falta_sinal:
                 arquivos.gravar(self.dados / "ultima_execucao", para_texto(self.relogio.agora()) + "\n")
@@ -78,6 +85,7 @@ class Servico:
     # ---------- Coleta ----------
 
     def _rodada(self) -> None:
+        self.agenda.ler_na_proxima_volta()
         falhas = []
         for chave, perfil in self.perfis.items():
             try:
@@ -144,18 +152,52 @@ class Servico:
                 for a in no_site
             ],
         }
-        try:
-            arquivos.gravar(self.saida / perfil.arquivo, json.dumps(dados, ensure_ascii=False, indent=2) + "\n")
-        except OSError as erro:
-            raise Falha(f"não consegui gravar o arquivo do site ({type(erro).__name__})") from None
+        self._gravar_site(chave, dados)
         return {a.id for a in no_site}
 
+    def _gravar_site(self, chave: str, avaliacoes: dict) -> None:
+        """As avaliações e os horários vão no mesmo arquivo, e uma parte não depende da outra."""
+        avisos = self.horarios.get(chave)
+        if avisos is None:  # ainda sem leitura desde que o serviço subiu: valem os que já estão no site
+            avisos = self._arquivo_do_site(chave).get("horarios")
+        dados = avaliacoes | ({} if avisos is None else {"horarios": avisos})
+        arquivo = self.saida / self.perfis[chave].arquivo
+        try:
+            if avaliacoes or avisos:
+                arquivos.gravar(arquivo, json.dumps(dados, ensure_ascii=False, indent=2) + "\n")
+            else:
+                arquivo.unlink(missing_ok=True)
+        except OSError as erro:
+            raise Falha(f"não consegui gravar o arquivo do site ({type(erro).__name__})") from None
+
+    def _arquivo_do_site(self, chave: str) -> dict:
+        try:
+            dados = json.loads(arquivos.ler(self.saida / self.perfis[chave].arquivo) or "{}")
+        except ValueError:
+            dados = {}
+        return dados if isinstance(dados, dict) else {}
+
+    def _horarios_lidos(self, chave: str, lidos: horarios.Horarios) -> None:
+        """A cada leitura no Google, o arquivo é refeito com as avaliações que já estavam nele."""
+        if chave not in self.perfis:
+            return
+        self.horarios[chave] = horarios.para_o_site(lidos, self.relogio.agora().astimezone(self.fuso).date())
+        try:
+            if chave in self.coletas:
+                self._publicar(chave)
+            else:
+                self._gravar_site(chave, {n: v for n, v in self._arquivo_do_site(chave).items() if n != "horarios"})
+        except Falha as falha:
+            # O pedido de horário segue: o arquivo se refaz na leitura seguinte.
+            registro.error("Horários fora do site: %s.", falha)
+            self._avisar(str(falha))
+
     def _apagar_vencidas(self) -> None:
-        for chave, perfil in self.perfis.items():
+        for chave in self.perfis:
             quando = self._ultima(chave)
             if quando and self.relogio.agora() - quando >= PRAZO_DO_GOOGLE:
                 self.coletas.pop(chave, None)
-                (self.saida / perfil.arquivo).unlink(missing_ok=True)
+                self._gravar_site(chave, {})
                 registro.warning("30 dias sem coleta: o conteúdo saiu do site.")
 
     def _ultima(self, chave: str) -> datetime | None:
@@ -241,11 +283,17 @@ class Servico:
     def _atender(self, novidade: dict) -> None:
         clique = novidade.get("callback_query")
         mensagem = clique.get("message") if clique else novidade.get("message")
-        de_quem = {((clique or mensagem or {}).get("from") or {}).get("id"), ((mensagem or {}).get("chat") or {}).get("id")}
-        if de_quem != {self.telegram.chat}:
+        de_quem, onde = ((clique or mensagem or {}).get("from") or {}).get("id"), ((mensagem or {}).get("chat") or {}).get("id")
+        # Toda mensagem escrita é dos horários: as avaliações só têm botões.
+        dos_horarios = not clique or (clique.get("data") or "").startswith(DOS_HORARIOS)
+        if not (self.agenda.pode_mudar_horario if dos_horarios else self._pode_aprovar)(de_quem, onde):
             registro.warning("Contato de outra pessoa ignorado.")
             return
-        if not clique:
+        if dos_horarios:
+            if clique:
+                self.agenda.toque(clique["data"], mensagem["message_id"], clique["id"])
+            else:
+                self.agenda.mensagem(mensagem.get("text") or "")
             return
         acao, _, numero = (clique.get("data") or "").partition(":")
         linha = self.banco.por_numero(int(numero)) if numero.isdecimal() else None
@@ -256,6 +304,9 @@ class Servico:
             self._ver_de_novo(linha, clique["id"])
         elif acao in ("publicar", "recusar"):
             self._decidir(linha, "publicada" if acao == "publicar" else "recusada", clique["id"])
+
+    def _pode_aprovar(self, de_quem, onde) -> bool:
+        return de_quem == onde == self.telegram.chat
 
     def _vale(self, linha: Linha, mensagem: int) -> bool:
         """Botão de mensagem trocada não vale: seria decidir sobre um texto que mudou ou que não existe mais."""
@@ -284,8 +335,8 @@ class Servico:
         elif decisao == "publicada":
             aviso = mensagens.AVISO_DEPOIS
         else:
-            # Reiniciou e o Google não respondeu: sem saber qual cartão é qual, sai o arquivo inteiro.
-            (self.saida / self.perfis[linha.perfil].arquivo).unlink(missing_ok=True)
+            # Reiniciou e o Google não respondeu: sem saber qual cartão é qual, saem todas as avaliações.
+            self._gravar_site(linha.perfil, {})
             aviso = mensagens.AVISO_FORA
         # Depois do 25º dia, o nome não volta.
         coleta = self.coletas.get(linha.perfil)

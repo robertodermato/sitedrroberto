@@ -15,6 +15,7 @@ PERFIS = PASTA / "perfis.json"
 DO_GOOGLE = ("GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "GOOGLE_REFRESH_TOKEN")
 DO_TELEGRAM = ("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID")
 SEM_SEGREDO = ("MODO", "TZ")
+FUSO = "America/Sao_Paulo"
 NOMES = DO_GOOGLE + DO_TELEGRAM + SEM_SEGREDO
 
 
@@ -65,7 +66,7 @@ def carregar(caminho: Path) -> Config:
     if not valores["TELEGRAM_CHAT_ID"].lstrip("-").isdecimal():
         raise Falha("TELEGRAM_CHAT_ID tem de ser um número: use o comando quem-sou")
     try:
-        fuso = ZoneInfo(valores["TZ"] or "America/Sao_Paulo")
+        fuso = ZoneInfo(valores["TZ"] or FUSO)
     except (KeyError, ValueError, OSError):
         raise Falha("TZ tem um fuso desconhecido: use America/Sao_Paulo") from None
     return Config(valores["MODO"] == "simulado", fuso, valores)

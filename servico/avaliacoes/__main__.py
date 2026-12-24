@@ -1,15 +1,18 @@
-"""Comandos: rodar, quem-sou, autorizar, conferir e saude."""
+"""Comandos: rodar, quem-sou, autorizar, conferir, horarios e saude."""
 
 import argparse
 import os
 import signal
 import sys
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
-from . import autorizacao, config
+from . import autorizacao, config, pedidos
+from . import mensagens_horarios as textos
 from .banco import Banco
 from .comum import Falha, Relogio, resumo
-from .google import Contagem, Google
+from .google import Contagem, Google, lista_inteira
+from .horarios import planejar
 from .registro import ligar, registro
 from .servico import Servico, saudavel
 from .telegram import Telegram
@@ -22,7 +25,7 @@ def rodar(opcoes, relogio: Relogio) -> int:
     if c.simulado:
         from simulado.google_falso import GoogleFalso
 
-        google = Google("", "", "", relogio, pedir=GoogleFalso.da_rodada(opcoes.rodada).pedir)
+        google = Google("", "", "", relogio, pedir=GoogleFalso.da_rodada(opcoes.rodada).com_todos_os_perfis().pedir)
         registro.info("Modo simulado: Google falso, rodada %d.", opcoes.rodada)
     else:
         google = Google(*(c.valores[nome] for nome in config.DO_GOOGLE), relogio)
@@ -78,6 +81,8 @@ def conferir(opcoes, relogio: Relogio) -> int:
     google = Google(*(valores[nome] for nome in config.DO_GOOGLE), relogio)
     codigo = 0
     for perfil in config.ler_perfis(config.PERFIS):
+        if not perfil.arquivo:
+            continue  # deste, só os horários
         print(f"Perfil {perfil.chave}: lendo as avaliações no Google...", flush=True)
         try:
             mostrar(google.contar(perfil))
@@ -105,6 +110,58 @@ def mostrar(c: Contagem) -> None:
         print(f"  {rotulo}: {numero}")
 
 
+def horarios(opcoes, relogio: Relogio) -> int:
+    """Sempre com o Google de verdade, como o conferir. Lê e, com --ensaio, só pede a conferência: nada daqui grava."""
+    valores = config.valores_de(opcoes.env)
+    config.exigir(valores, config.DO_GOOGLE)
+    google = Google(*(valores[nome] for nome in config.DO_GOOGLE), relogio)
+    hoje = relogio.agora().astimezone(ZoneInfo(config.FUSO)).date()
+    perfis = {perfil.chave: perfil for perfil in config.ler_perfis(config.PERFIS) if perfil.nome}
+    lidos, falhas = {}, {}
+    for chave, perfil in perfis.items():
+        print(f"{perfil.nome}: lendo os horários no Google...", flush=True)
+        try:
+            lidos[chave] = google.horarios(perfil)
+        except Falha as falha:
+            falhas[chave] = str(falha)
+            print(f"  Não consegui ler: {falha}.")
+            continue
+        print("\n".join(f"  {linha}" for linha in textos.resumo_do_perfil(lidos[chave], hoje)))
+    if opcoes.ensaio is None:
+        return 2 if falhas else 0
+    print("\nMensagem que o bot mandaria:\n")
+    nomes = {chave: perfil.nome for chave, perfil in perfis.items()}
+    try:
+        pedido = pedidos.entender(opcoes.ensaio, hoje)
+    except pedidos.Recusa as recusa:
+        print(textos.recusa(recusa))
+        return 2 if falhas else 0
+    if not isinstance(pedido, pedidos.Pedido):
+        print(textos.AJUDA if pedido == pedidos.AJUDA else textos.datas(nomes, lidos, falhas, hoje))
+        return 2 if falhas else 0
+    texto, botoes = textos.pergunta(pedido, nomes, lidos, falhas)
+    print("\n".join([texto, *(f"[{rotulo}]" for rotulo, _, _ in botoes)]))
+    if not lidos:
+        return 2
+    print("\nEnsaio no Google, que confere o pedido e não muda nada:")
+    for chave, antes in lidos.items():
+        muda, motivo = planejar(pedido, antes)
+        if not muda:
+            print(f"  {nomes[chave]}: nada a mudar, {motivo}.")
+            continue
+        try:
+            google.mudar_datas(perfis[chave], lista_inteira(antes, muda), ensaio=True)
+            iguais = google.horarios(perfis[chave]).entradas == antes.entradas
+        except Falha as falha:
+            falhas[chave] = str(falha)
+            print(f"  {nomes[chave]}: {falha}.")
+            continue
+        datas = len(set(antes.marcas) - set(muda)) + sum(marca is not None for marca in muda.values())
+        print(f"  {nomes[chave]}: o Google aceitaria a lista, com {datas} data{'s' if datas != 1 else ''} marcada{'s' if datas != 1 else ''}. "
+              + ("Conferi depois: o perfil continua como estava." if iguais else "Atenção: as datas do perfil mudaram durante o ensaio."))
+    return 2 if falhas else 0
+
+
 def saude(opcoes, relogio: Relogio) -> int:
     boa = saudavel(opcoes.dados, relogio.agora())
     print("saudável" if boa else "sem execução boa nas últimas 26 horas")
@@ -119,12 +176,15 @@ def principal(argumentos: list[str] | None = None, relogio: Relogio | None = Non
         ("quem-sou", quem_sou, "mostra o número do chat de quem mandou /start ao bot"),
         ("autorizar", autorizar, "pede no navegador o acesso ao Google e grava a chave no .env; só no PC"),
         ("conferir", conferir, "lê as avaliações no Google e mostra só os números, sem gravar nada"),
+        ("horarios", horarios, "lê os horários dos perfis no Google; com --ensaio, testa um pedido sem mudar nada"),
         ("saude", saude, "confere se houve execução boa nas últimas 26 horas"),
     ):
         comando = comandos.add_parser(nome, help=ajuda)
         comando.set_defaults(funcao=funcao)
         if nome != "saude":
             comando.add_argument("--env", type=Path, default=config.ENV_DO_PC, help="arquivo .env")
+        if nome == "horarios":
+            comando.add_argument("--ensaio", metavar="PEDIDO", help='um pedido como o do Telegram, entre aspas: "fechar 02/02"')
         if nome in ("rodar", "saude"):
             comando.add_argument("--dados", type=Path, default=Path("/dados"), help="pasta do banco")
         if nome == "rodar":
